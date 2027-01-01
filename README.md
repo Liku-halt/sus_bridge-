@@ -1,7 +1,5 @@
 # SUS Bridge (APEX)
 
-Draft programmable protocol emulator ASIC for the Jane Street × Tiny Tapeout challenge.
+Draft programmable protocol emulator ASIC for Jane Street × Tiny Tapeout. Hybrid four-lane vector datapath and PIO-inspired scalar control, SPI configuration/readback, and hardware event coordination. All architectural parameters remain provisional.
 
-The proposed design combines a four-lane vector datapath, a PIO-inspired scalar controller, an SPI configuration/readback interface and hardware event coordination. The architecture is exploratory; no ISA, pin map or area result is finalized.
-
-See [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and [agent instructions](AGENTS.md). No functional RTL or verified tapeout result is claimed yet.
+Start with [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), [verification](docs/verification.md), and [AGENTS.md](AGENTS.md). No functional RTL, measured area, or tapeout readiness is claimed.

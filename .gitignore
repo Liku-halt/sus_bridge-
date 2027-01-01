@@ -1,0 +1,10 @@
+build/
+runs/
+*.vcd
+*.fst
+*.vvp
+*.log
+__pycache__/
+.env
+*.gds
+*.odb
