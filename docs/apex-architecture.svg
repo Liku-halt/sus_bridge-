@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 1160" width="1480" height="1160" role="img" aria-labelledby="title desc">
+<title id="title">APEX programmable packet bridge • proposed architecture</title>
+<desc id="desc">One host port writes inactive instruction memory, configuration, or complete packet slots. A scalar engine can control pins directly or launch four timed lanes. The scalar engine and lanes share one ownership-checked GPIO bank. Per-lane events feed optional job sequencing and host readback.</desc>
+<defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#405570"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#00796d"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#a45713"/></marker></defs>
+<style>text{font-family:'Segoe UI',Arial,sans-serif;fill:#142d46}.t{font-weight:700}.k{font-weight:700;letter-spacing:1.6px}.n{font-variant-numeric:tabular-nums}</style>
+<rect x="0" y="0" width="1480" height="1160" rx="0" fill="#f8fafc" stroke="none" stroke-width="1.6" />
+<rect x="0" y="0" width="1480" height="108" rx="0" fill="#122e46" stroke="none" stroke-width="1.6" />
+<text x="44" y="46" font-size="34" style="fill:#ffffff" class="t" text-anchor="start">APEX   /   Programmable protocol bridge</text>
+<text x="45" y="82" font-size="20" style="fill:#d6e6ed" class="" text-anchor="start">Architecture proposal    •    One instruction stream, four timed lanes, one shared GPIO bank</text>
+<text x="1435" y="47" font-size="26" style="fill:#70e4cc" class="t" text-anchor="end">66 MHz    /    0.80 mm²</text>
+<text x="1435" y="79" font-size="15" style="fill:#d6e6ed" class="k" text-anchor="end">DESIGN TARGETS</text>
+<rect x="44" y="141" width="240" height="111" rx="14" fill="#e7effa" stroke="#405570" stroke-width="1.6" />
+<text x="63" y="175" font-size="23" style="fill:#405570" class="t" text-anchor="start">Host CPU</text>
+<text x="63" y="205" font-size="18" style="fill:#142d46" class="" text-anchor="start">Programs + data</text>
+<text x="63" y="230" font-size="18" style="fill:#142d46" class="" text-anchor="start">Status + RX reads</text>
+<rect x="328" y="141" width="279" height="111" rx="14" fill="#e7effa" stroke="#405570" stroke-width="1.6" />
+<text x="347" y="175" font-size="23" style="fill:#405570" class="t" text-anchor="start">SPI target</text>
+<text x="347" y="205" font-size="18" style="fill:#142d46" class="" text-anchor="start">SCK · MOSI · CS_N · MISO</text>
+<text x="347" y="230" font-size="18" style="fill:#142d46" class="" text-anchor="start">One host interface</text>
+<rect x="651" y="141" width="356" height="111" rx="14" fill="#e7effa" stroke="#405570" stroke-width="1.6" />
+<text x="670" y="175" font-size="23" style="fill:#405570" class="t" text-anchor="start">Frame parser</text>
+<text x="670" y="205" font-size="18" style="fill:#142d46" class="" text-anchor="start">Validate address, length and tag</text>
+<text x="670" y="230" font-size="18" style="fill:#142d46" class="" text-anchor="start">Return credits and errors</text>
+<rect x="1051" y="141" width="385" height="111" rx="14" fill="#e7effa" stroke="#405570" stroke-width="1.6" />
+<text x="1070" y="175" font-size="23" style="fill:#405570" class="t" text-anchor="start">Address router</text>
+<text x="1070" y="205" font-size="18" style="fill:#142d46" class="" text-anchor="start">Region [15:12]  /  destination [11:8]</text>
+<text x="1070" y="230" font-size="18" style="fill:#142d46" class="" text-anchor="start">Offset [7:0]  /  response mux</text>
+<path d="M285 197H326" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)" marker-start="url(#a0)"/>
+<path d="M608 197H649" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)" marker-start="url(#a0)"/>
+<path d="M1008 197H1049" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)" marker-start="url(#a0)"/>
+<path d="M1244 253V296H213" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round"/>
+<text x="44" y="284" font-size="16" style="fill:#405570" class="k" text-anchor="start">01    HOST ACCESS     /     16-bit byte address    •    32-bit words    •    request and response handshakes</text>
+<path d="M213 296v32" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)" marker-start="url(#a0)"/>
+<path d="M552 296v32" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)" marker-start="url(#a0)"/>
+<path d="M900 296v32" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)" marker-start="url(#a0)"/>
+<path d="M1244 296v32" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)" marker-start="url(#a0)"/>
+<rect x="44" y="330" width="338" height="138" rx="14" fill="#e7effa" stroke="#405570" stroke-width="1.6" />
+<text x="63" y="364" font-size="23" style="fill:#405570" class="t" text-anchor="start">Program memory</text>
+<text x="63" y="394" font-size="18" style="fill:#142d46" class="" text-anchor="start">2 banks of 32 × 16 bits</text>
+<text x="63" y="419" font-size="18" style="fill:#142d46" class="" text-anchor="start">Write inactive bank</text>
+<text x="63" y="444" font-size="18" style="fill:#142d46" class="" text-anchor="start">Switch only after drain</text>
+<rect x="405" y="330" width="297" height="138" rx="14" fill="#e7effa" stroke="#405570" stroke-width="1.6" />
+<text x="424" y="364" font-size="23" style="fill:#405570" class="t" text-anchor="start">Shared registers</text>
+<text x="424" y="394" font-size="18" style="fill:#142d46" class="" text-anchor="start">4 × 32-bit scratch</text>
+<text x="424" y="419" font-size="18" style="fill:#142d46" class="" text-anchor="start">Global controls</text>
+<text x="424" y="444" font-size="18" style="fill:#142d46" class="" text-anchor="start">Job and error status</text>
+<rect x="725" y="330" width="346" height="138" rx="14" fill="#ddf4ed" stroke="#00796d" stroke-width="1.6" />
+<text x="744" y="364" font-size="23" style="fill:#00796d" class="t" text-anchor="start">Packet storage</text>
+<text x="744" y="394" font-size="18" style="fill:#142d46" class="" text-anchor="start">4 slots × 128 bits + metadata</text>
+<text x="744" y="419" font-size="18" style="fill:#142d46" class="" text-anchor="start">Fill → ready → owned → done</text>
+<text x="744" y="444" font-size="18" style="fill:#142d46" class="" text-anchor="start">TX, RX or device forwarding</text>
+<rect x="1094" y="330" width="342" height="138" rx="14" fill="#e7effa" stroke="#405570" stroke-width="1.6" />
+<text x="1113" y="364" font-size="23" style="fill:#405570" class="t" text-anchor="start">Routes and lane status</text>
+<text x="1113" y="394" font-size="18" style="fill:#142d46" class="" text-anchor="start">Entry PC, pin roles, timing</text>
+<text x="1113" y="419" font-size="18" style="fill:#142d46" class="" text-anchor="start">Direction, length and mask</text>
+<text x="1113" y="444" font-size="18" style="fill:#142d46" class="" text-anchor="start">Configuration latched at start</text>
+<path d="M212 469V548" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)"/>
+<path d="M555 469V494H353V548" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)" marker-start="url(#a0)"/>
+<path d="M900 469V548" fill="none" stroke="#00796d" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a1)" marker-start="url(#a1)"/>
+<path d="M1190 469V509H1006V548" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)"/>
+<text x="44" y="529" font-size="16" style="fill:#405570" class="k" text-anchor="start">02    CONTROL</text>
+<rect x="44" y="550" width="366" height="151" rx="14" fill="#e7effa" stroke="#405570" stroke-width="1.6" />
+<text x="63" y="584" font-size="23" style="fill:#405570" class="t" text-anchor="start">Scalar sequencer</text>
+<text x="63" y="614" font-size="18" style="fill:#142d46" class="" text-anchor="start">One PC and 16-bit decoder</text>
+<text x="63" y="639" font-size="18" style="fill:#142d46" class="" text-anchor="start">WAIT, branch, sample, drive</text>
+<text x="63" y="664" font-size="18" style="fill:#142d46" class="" text-anchor="start">Launch a timed transfer or</text>
+<text x="63" y="689" font-size="18" style="fill:#142d46" class="" text-anchor="start">handle a protocol directly</text>
+<rect x="466" y="550" width="587" height="151" rx="14" fill="#ddf4ed" stroke="#00796d" stroke-width="1.6" />
+<text x="485" y="584" font-size="23" style="fill:#00796d" class="t" text-anchor="start">Job dispatch and byte routing</text>
+<text x="485" y="614" font-size="18" style="fill:#142d46" class="" text-anchor="start">Reserve a complete packet and all required pins</text>
+<text x="485" y="639" font-size="18" style="fill:#142d46" class="" text-anchor="start">Select lanes by mask, preload shifters, start together</text>
+<text x="485" y="664" font-size="18" style="fill:#142d46" class="" text-anchor="start">Refill TX and collect RX by lane ID and byte index</text>
+<text x="485" y="689" font-size="18" style="fill:#142d46" class="" text-anchor="start">Only complete jobs become visible to readers</text>
+<rect x="1109" y="550" width="327" height="151" rx="14" fill="#fff0d9" stroke="#a45713" stroke-width="1.6" />
+<text x="1128" y="584" font-size="23" style="fill:#a45713" class="t" text-anchor="start">Events and status</text>
+<text x="1128" y="614" font-size="18" style="fill:#142d46" class="" text-anchor="start">Per-lane busy, done, fault</text>
+<text x="1128" y="639" font-size="18" style="fill:#142d46" class="" text-anchor="start">Sticky flags + IRQ mask</text>
+<text x="1128" y="664" font-size="18" style="fill:#142d46" class="" text-anchor="start">Poll via SPI or reserve</text>
+<text x="1128" y="689" font-size="18" style="fill:#142d46" class="" text-anchor="start">one output for IRQ</text>
+<path d="M411 624H464" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)" marker-start="url(#a0)"/>
+<path d="M1054 624H1107" fill="none" stroke="#a45713" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a2)" marker-start="url(#a2)"/>
+<path d="M1274 549V495H1388V469" fill="none" stroke="#a45713" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a2)" stroke-dasharray="7 5"/>
+<text x="44" y="751" font-size="16" style="fill:#405570" class="k" text-anchor="start">03    TIMED I/O</text>
+<text x="44" y="790" font-size="22" style="fill:#405570" class="t" text-anchor="start">Scalar direct path</text>
+<text x="44" y="823" font-size="18" style="fill:#142d46" class="" text-anchor="start">Pin waits and control sequences</text>
+<text x="44" y="852" font-size="18" style="fill:#142d46" class="" text-anchor="start">use the same bank as the lanes.</text>
+<path d="M377 702V924" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)" marker-start="url(#a0)"/>
+<rect x="466" y="759" width="137" height="120" rx="14" fill="#ddf4ed" stroke="#00796d" stroke-width="1.6" />
+<text x="534.5" y="793" font-size="21" style="fill:#00796d" class="t" text-anchor="middle">Lane 0</text>
+<text x="534.5" y="824" font-size="17" style="fill:#00796d" class="" text-anchor="middle">TX8 / RX8</text>
+<text x="534.5" y="852" font-size="16" style="fill:#00796d" class="" text-anchor="middle">Timer + state</text>
+<path d="M534 702V757" fill="none" stroke="#00796d" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a1)" marker-start="url(#a1)"/>
+<path d="M534 880V924" fill="none" stroke="#00796d" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a1)" marker-start="url(#a1)"/>
+<rect x="616" y="759" width="137" height="120" rx="14" fill="#ddf4ed" stroke="#00796d" stroke-width="1.6" />
+<text x="684.5" y="793" font-size="21" style="fill:#00796d" class="t" text-anchor="middle">Lane 1</text>
+<text x="684.5" y="824" font-size="17" style="fill:#00796d" class="" text-anchor="middle">TX8 / RX8</text>
+<text x="684.5" y="852" font-size="16" style="fill:#00796d" class="" text-anchor="middle">Timer + state</text>
+<path d="M684 702V757" fill="none" stroke="#00796d" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a1)" marker-start="url(#a1)"/>
+<path d="M684 880V924" fill="none" stroke="#00796d" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a1)" marker-start="url(#a1)"/>
+<rect x="766" y="759" width="137" height="120" rx="14" fill="#ddf4ed" stroke="#00796d" stroke-width="1.6" />
+<text x="834.5" y="793" font-size="21" style="fill:#00796d" class="t" text-anchor="middle">Lane 2</text>
+<text x="834.5" y="824" font-size="17" style="fill:#00796d" class="" text-anchor="middle">TX8 / RX8</text>
+<text x="834.5" y="852" font-size="16" style="fill:#00796d" class="" text-anchor="middle">Timer + state</text>
+<path d="M834 702V757" fill="none" stroke="#00796d" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a1)" marker-start="url(#a1)"/>
+<path d="M834 880V924" fill="none" stroke="#00796d" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a1)" marker-start="url(#a1)"/>
+<rect x="916" y="759" width="137" height="120" rx="14" fill="#ddf4ed" stroke="#00796d" stroke-width="1.6" />
+<text x="984.5" y="793" font-size="21" style="fill:#00796d" class="t" text-anchor="middle">Lane 3</text>
+<text x="984.5" y="824" font-size="17" style="fill:#00796d" class="" text-anchor="middle">TX8 / RX8</text>
+<text x="984.5" y="852" font-size="16" style="fill:#00796d" class="" text-anchor="middle">Timer + state</text>
+<path d="M984 702V757" fill="none" stroke="#00796d" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a1)" marker-start="url(#a1)"/>
+<path d="M984 880V924" fill="none" stroke="#00796d" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a1)" marker-start="url(#a1)"/>
+<rect x="1109" y="759" width="327" height="120" rx="14" fill="#fff0d9" stroke="#a45713" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="1128" y="793" font-size="23" style="fill:#a45713" class="t" text-anchor="start">Optional job FSM</text>
+<text x="1128" y="823" font-size="18" style="fill:#142d46" class="" text-anchor="start">Sequence jobs, wait for all</text>
+<text x="1128" y="848" font-size="18" style="fill:#142d46" class="" text-anchor="start">or any selected lane</text>
+<text x="1128" y="873" font-size="18" style="fill:#142d46" class="" text-anchor="start">Each lane times its own bits</text>
+<path d="M1272 702V757" fill="none" stroke="#a45713" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a2)" marker-start="url(#a2)" stroke-dasharray="7 5"/>
+<path d="M1108 822H1082V668H1055" fill="none" stroke="#a45713" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a2)" stroke-dasharray="7 5"/>
+<rect x="44" y="926" width="1392" height="81" rx="14" fill="#142e46" stroke="none" stroke-width="1.6" />
+<text x="740" y="959" font-size="26" style="fill:#ffffff" class="t" text-anchor="middle">One shared GPIO router    /    G0–G19</text>
+<text x="740" y="988" font-size="19" style="fill:#d6e6ed" class="" text-anchor="middle">Input selection  •  exclusive output owner  •  direction checks  •  open-drain control  •  idle and reset policy</text>
+<path d="M266 1008V1042" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)" marker-start="url(#a0)"/>
+<rect x="44" y="1044" width="444" height="87" rx="14" fill="#e7effa" stroke="none" stroke-width="1.6" />
+<text x="266" y="1078" font-size="21" style="fill:#405570" class="t" text-anchor="middle">G0–G7   /   8 bidirectional</text>
+<text x="266" y="1109" font-size="18" style="fill:#405570" class="" text-anchor="middle">uio[7:0]   •   I²C, data, clock or control</text>
+<path d="M740 1008V1042" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)"/>
+<rect x="518" y="1044" width="444" height="87" rx="14" fill="#e7effa" stroke="none" stroke-width="1.6" />
+<text x="740" y="1078" font-size="21" style="fill:#405570" class="t" text-anchor="middle">G8–G14   /   7 outputs</text>
+<text x="740" y="1109" font-size="18" style="fill:#405570" class="" text-anchor="middle">uo_out[7:1]   •   drive only</text>
+<path d="M1214 1043V1009" fill="none" stroke="#405570" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#a0)"/>
+<rect x="992" y="1044" width="444" height="87" rx="14" fill="#e7effa" stroke="none" stroke-width="1.6" />
+<text x="1214" y="1078" font-size="21" style="fill:#405570" class="t" text-anchor="middle">G15–G19   /   5 inputs</text>
+<text x="1214" y="1109" font-size="18" style="fill:#405570" class="" text-anchor="middle">ui_in[7:3]   •   sample only</text>
+</svg>
