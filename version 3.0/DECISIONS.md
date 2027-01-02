@@ -1,6 +1,6 @@
 # APEX version 3.0 — living architecture questions and decisions
 
-**2 January 2027 · Review open · No RTL or frozen binary interface**
+**2 January 2027 · V3.0 architecture baseline · RTL bring-up · [First interface contract](SPI.md)**
 
 This is the running record for future sessions. Append dated answers to the log, update the decision table and mark superseded choices. The earlier `APEX_AGENT_HANDOFF.md` is a 1 January snapshot. This record takes precedence for later owner decisions. A recommended default remains open until accepted.
 
@@ -16,63 +16,48 @@ This is the running record for future sessions. Append dated answers to the log,
 | 2 January | Can the scalar and accelerator run together? | Yes. Let the scalar execute a direct routine while selected lanes transfer on disjoint outputs. Use local FSMs for repetitive phases, and report completion or errors instead of requesting software service for every bit. |
 | 2 January | Which version owns protocols? | V3.0 establishes the programmable architecture. V3.1 targets the protocol program suite including DShot. Use representative programs to validate V3.0 primitives before freezing hardware. |
 
-## Decision table
+## Architecture baseline for RTL
 
-| Topic | Status | Decision or question |
-|---|---|---|
-| Instruction storage | Accepted | One shared instruction memory holds scalar and lane routines. An instruction can redirect execution to a sequence of ISA instructions. The scalar and every lane have independent PCs and can branch on local feedback. |
-| Parallelism | Accepted direction | Scalar and timed transfer accelerator may run concurrently. The scalar can continue fetching after an accepted launch. |
-| Pins | Accepted | One shared GPIO namespace. Instructions select validated pin profiles. No fixed scalar/vector halves. |
-| Lane assignment | Working interpretation of A and B | Support one 8-bit shifter on one serial pin and a masked group of shifters on several pins. Also support independent rate profiles and a common start. Confirm exact modes. |
-| Memory map | Accepted structure | Retain region, destination and byte offset with future changes through versioned registers. Exact offsets below the regions are provisional. |
-| Runtime access | Required | The loader remains reachable while code runs. Protect live instructions. Use four-wire SPI for programming, data and status. No dedicated UART loader. |
-| Feedback | Required | Write per-job results and current FSM status into software-visible shared registers. Permit scalar reads and host snapshots. |
-| Future protocols | Required goal | Add protocols in assembly within the available timing, electrical, memory, pin and instruction limits. Check those limits for every proposed program. |
-| Evidence | Pending | No synthesized area, implemented clock, test pass, qualified interface frequency or DShot waveform is claimed. |
+The ten answers resolve the V3.0 direction. Interpret the numbered options against the ten-question list. A single hardware fetch/decode engine shares the instruction stream issue bandwidth among the independent program counters previously requested. There is no separate lane fetch unit. The exact ISA encodings remain to be validated with program listings.
 
-## Functional structure
+| Answer | V3.0 decision |
+|---|---|
+| 1 | One always-live four-wire SPI target for instructions, packet data, addressing, results and status. No dedicated programming UART. |
+| 2 | MONITOR temporarily assigns eligible traffic GPIOs to live diagnostics. SPI snapshot reads remain available. |
+| 3 | Local FSMs execute timed operations independently. One fetch/decode unit serves the scalar and four lane contexts. |
+| 4 | Unicast, broadcast and striped data. Time-multiplexed host frames can produce simultaneous protocols on different pins. |
+| 5 | One logical IMEM. Halt at a safe boundary for actual replacement. Keep upload live through staging. Single issue, dispatch decision, then lane or wide scalar execution. |
+| 6 | Four shared 128-bit packet slots with metadata. |
+| 7 | Engineering choice delegated. Use CRC-16/CCITT-FALSE on every SPI request and reply, including FETCH. |
+| 8 | Internal events, polling and optional IRQ on a configurable output. No permanently assigned interrupt pad. |
+| 9 | Programmable assembly routines for DShot and the other V3.1 targets. Validate timing before committing to individual variants. |
+| 10 | PLL selected as the intended clock multiplication option for physical evaluation. Single clock input and enables in synthesizable RTL. A qualified clock source is an integration dependency. |
+
+### Three-part architecture
 
 ```text
-    Four-wire SPI target, always reachable while enabled
-       SCK + MOSI + CS_N in                 MISO out
-                          ↕
-          frame parser / address decoder / replies
-            │                 │                ↕
-       image loader      packet slots     shared registers
-            ↓                 ↕             and events
-      staged image      byte routing           ↑
-            ↓ safe activation                  │
-     one active shared instruction memory      │
-            ↕                                  │
-     fair fetch arbiter and tagged delivery    │
-        ↕          ↕       ↕       ↕       ↕   │
-     scalar PC    PC0     PC1     PC2     PC3  │
-     local FSM    FSM0    FSM1    FSM2    FSM3 ┘
-        ↕          ↕       ↕       ↕       ↕
-     pin selection, ownership and input feedback
-       G0–7 bidirectional | G8–14 out | G15–19 in
+  Four-wire SPI → validated frame → address router → packet slots / register views
+                        │                                   ↕
+                  live staging                       status and events
+                        ↓ safe activation                   ↑
+  1  Shared IMEM → one fetch and decode engine              │
+                   ↑ scalar PC + lane PCs 0–3              │
+                        ↓ context ID + decoded operation    │
+  2  Decision logic → branch, wait, mask, check hazards and reserve pins
+                        ↓                                   │
+  3  32-bit scalar proposal    four 8-bit lanes + local FSMs ┘
+                        ↕
+       common GPIO, timed MONITOR and optional IRQ
+          8 bidirectional + 7 output + 5 input
 ```
 
-### One instruction memory, independent branches
+**One instruction at a time, overlapping operations.** The host loads a common assembly image. The single fetch/decode engine selects one runnable context in round-robin order, reads its PC and tags the result with the context. A branch changes only the selected PC. An I²C wait parks its lane until feedback or timeout. Other contexts keep issuing and local timers continue without a fetch for every edge. Preserve loop and wait state per context. Squash stale fetches after redirects or activation. At one accepted fetch per cycle, five ready contexts at 66 MHz have an ideal share of 13.2 million fetches/s each before stalls. Verify actual latency. The scalar handles wider values, control flow and complex routines. Start with 32-bit scalar operations matching the control bus and evaluate a narrower implementation against area. Use shared ISA primitives and restrict unsupported lane operations explicitly.
 
-**Accepted.** Each lane remembers its own next instruction address in the same program image as the scalar. With four proposed lanes that means five execution contexts. A lane may jump to another assembly sequence based on feedback while other lanes and the scalar continue. A mask can start several lanes at the same routine. Their PCs may then diverge. A group completion condition must refer to the original job and participants.
-
-Example sequence, using symbolic labels rather than binary encodings:
-
-| Context | First action | While lane 0 waits | After feedback |
-|---|---|---|---|
-| Scalar | Launch two routines on disjoint pins | Accept another job and read live status | Handle the completion or fault record |
-| Lane 0 | Run I²C address phase and sample ACK | Suspend its own fetch until the sample is valid or a deadline expires | Branch to read, NACK recovery or timeout |
-| Lane 1 | Start a UART receive operation | Check stop bit independently and branch to publish or framing error | Continue its own loop |
-| Lanes 2 and 3 | Unselected and idle | No fetch requests or pin transitions | Remain idle |
-
-**Candidate implementation.** Give each context a PC, condition and loop state, wait source, deadline, execution state and job identity. Per-lane TX/RX shifters, counters and small phase FSMs handle repetitive wire edges. Route every returned instruction to the requesting context. On abort, redirect or image change, discard stale fetches. Define the return-address storage and call depth before adding nested calls. The architecture requires independent progress, not five copies of program memory.
-
-A proposed single read port can issue one fetch per cycle if pipelined. Round-robin over five continuously ready contexts at 66 MHz gives 13.2 million fetches/s each, or a grant every five cycles (75.76 ns) under ideal conditions. This is an issue budget, not measured instruction throughput. Skip idle and blocked contexts. A waiting lane releases its fetch turn and cannot hold a global bus grant. Prove the worst-case branch-to-output response including memory latency. Timed edges and timeout counters progress locally even on cycles without a fetch. Use extra ports or prefetch only if the timing tests justify them.
+**Packet ownership.** Atomic submission never exposes a partial packet. Modes use one destination, identical bytes for each selected consumer, or successive bytes assigned cyclically to selected lanes in increasing order. Uneven synchronous stripes are rejected initially. Independent jobs have separate lengths, tags, profiles, clocks implemented as enables, and status. Preserve active unrelated lanes. Time multiplexing applies to frames, not fixed time slots on every wire.
 
 ### Host allocation and live operation
 
-**Accepted.** The [competition pad budget](https://blog.janestreet.com/protocol-emulator-asic-competition/) is 24 digital pads, excluding system clock and reset. One four-wire SPI target carries program writes, commands, data, status snapshots and replies. No dedicated host IRQ or programming UART is reserved. The host polls over SPI. Internal interrupts remain available to the contexts. UART remains a programmable device protocol.
+**Accepted.** The [competition pad budget](https://blog.janestreet.com/protocol-emulator-asic-competition/) is 24 digital pads, excluding system clock and reset. One four-wire SPI target carries program writes, commands, data, status snapshots and replies. No permanent host IRQ or programming UART is reserved. A temporary monitor or configured IRQ consumes available device positions while enabled. The host can always poll over SPI. Internal interrupts remain available to the contexts. UART remains a programmable device protocol.
 
 | Function | Proposed physical assignment | Count |
 |---|---|---:|
@@ -110,25 +95,9 @@ A[15:12] is region, A[11:8] destination, A[7:0] byte offset. Resource windows re
 | 0x5000–0x53FF | Four candidate result slots, metadata, data and release |
 | 0x6F00–0x6FFF | Global FSM state, event rules and optional scheduling |
 
-## Candidate packet contract for owner review
+## Transport and data slots
 
-A single semantic request format can work on both links. Numeric operation values and error codes remain unassigned. Do not encode them into RTL yet.
-
-| Byte | Field | Rule |
-|---:|---|---|
-| 0 | Operation | READ, WRITE, SUBMIT, FETCH, RELEASE, ACTIVATE or SNAPSHOT |
-| 1 | Tag | Host request identifier echoed on acceptance and completion |
-| 2 | Region and destination | Address high byte |
-| 3 | Offset | Address low byte |
-| 4 | Length | Number of meaningful payload or requested read bytes, up to 16 |
-| 5 | Lane mask | Bits 3–0 select lanes, upper bits reserved zero |
-| 6 | Profile index | Validated routine, timing, roles and distribution |
-| 7 | Flags | Reserve unused bits as zero. Version the packing before release |
-
-* SPI Mode 0, MSB first within each byte. Address high byte first, register words little-endian, payload bytes in listed order. WRITE and SUBMIT carry exactly LEN bytes. READ requests LEN with no incoming payload. Zero-length semantics depend on operation. Reject overlength frames. Define RX-only transfer counts separately from incoming data length.
-* SPI can return a prior reply from bit zero by preloading a snapshot before CS. Proposed FETCH uses 8 header bytes and 16 dummy bytes. Consume the snapshot only after an exact valid FETCH. Reset returns NOT_READY. A short fetch cannot retire a reply. Start with one unconsumed acceptance reply per link. A job may still be running after that reply is fetched.
-* Candidate 8-byte reply header in order is status, echoed tag, slot ID or 0xFF, free credits, valid result length, done mask, error mask and detail code. Return up to 16 bytes. Distinguish ACCEPTED from COMPLETE. Reject BUSY without overwriting an older response. A slot is freed only by matching RELEASE or an explicit automatic internal route.
-* SPI frame length alone cannot detect bit errors. Decide whether SPI adds the same CRC. The throughput examples below exclude SPI CRC. Duplicate tags cannot start new work while live. Decide how long to retain a completed tag for retries and how to recover after reset.
+The [SPI contract](SPI.md) fixes the first RTL wire format. The packet scheduler and channel opcodes outside the initial loader remain planned. Use little-endian instruction bytes and MSB-first bits on each SPI byte.
 
 ### Slot vocabulary
 
@@ -150,13 +119,19 @@ Four 16-byte slots are provisional. For full duplex reserve a separate RX slot b
 
 ```text
 Host SPI time → SUBMIT A | FETCH A | SUBMIT B | FETCH B | status reads …
-A   SUBMIT 31 2E 00 10 03 P0 00   payload 00 01 02 … 0F
-B   SUBMIT 32 22 00 04 04 P1 00   payload AA BB CC DD
+A   SUBMIT 31 2E 00 10 03 P0 00   payload 00 01 02 … 0F  CRC16
+B   SUBMIT 32 22 00 04 04 P1 00   payload AA BB CC DD  CRC16
 ```
 
 Numbers are hex. SUBMIT, P0 and P1 are symbolic. A reserves slot 0 and starts lanes 0 and 1 after all 16 bytes commit. P0 stripes even byte indices to UART 0 at 115200 and odd indices to UART 1 at 9600. B reserves slot 1 and targets lane 2 for a four-byte SPI shift if its pins are free. Serial packets arrive one after another. The external jobs can overlap. Lane 3 stays idle.
 
 A needs about 0.695 ms on lane 0 and 8.33 ms on lane 1 for eight 8N1 bytes each. When lane 0 finishes, A.done is 0001. It becomes 0011 only when lane 1 finishes. B can finish earlier. The host identifies it by tag 0x32. Success requires a nonzero active mask, all selected done bits and no selected fault. Keep these masks per job so reused lanes cannot complete older jobs.
+
+## MONITOR and configurable interrupt
+
+Proposed assembly form `MONITOR source, profile, duration` selects an internal signal or bit field (busy, done, fault, FSM phase, sampled feedback or pending IRQ) and a prevalidated group of output-capable GPIOs. Duration is a positive system-cycle count. Start at successful grant, drive a registered sample each cycle for that count, then end the lease and restore the saved idle configuration. A zero duration or unsupported selection is illegal. A busy pin causes a conflict without changing any owner. No takeover of a live protocol, host SPI, or an enabled IRQ output. Only a quiescent pin can be borrowed. Reset, abort or deselection cancels monitoring and restores safe outputs. No instruction encoding is assigned yet.
+
+IRQ is an optional registered level from enabled pending events. Allocate a free output exclusively while configured. No output grant is needed for internal interrupts or SPI polling. With one IRQ pin and two diagnostic outputs active, 17 of 20 positions remain for other functions. Test simultaneous events, exact duration, conflict, expiry, reset and IRQ reconfiguration.
 
 ## Reading FSM state without interrupting every bit
 
@@ -179,14 +154,16 @@ At 66 MHz, one system cycle is about 15.15 ns. The [competition FAQ](https://blo
 
 **Can SPI run faster than the core?** A device using external SCK to capture a serial stream can have SCK above its internal processing clock if its physical interface, CDC and buffering are designed for it. The current single-clock oversampling proposal cannot. For a minimum of eight system cycles per SCK half-period at 50% duty, the arithmetic ceiling is 66/16 = 4.125 MHz, or 3.75 MHz at 60 MHz. Real duty cycle, CS margins, synchronizer latency, MISO launch and board delay must also pass. Begin at 1 MHz and qualify 3 MHz. An APEX-generated SPI controller clock using one system cycle per half-period has a separate ideal upper bound of 33 MHz before any I/O or execution margins.
 
-A PLL can multiply a reference using a qualified mixed-signal implementation, subject to integration, lock, power, clock tree and signoff. A fabricated oscillator needs characterization and calibration. Ordinary synchronous RTL cannot multiply the clock using a counter. Keep one external system clock and internal enables for V3.0. A dedicated high-speed interface would require a new approved clocking and CDC plan. Faster FIFO filling alone cannot increase sustained output capacity.
+**Clock multiplication check.** XOR of ideal 50% duty-cycle clocks separated by 90 degrees produces a 2× waveform. At 66 MHz that requires a controlled 3.788 ns phase shift. A register shifted by one whole input period gives no such phase. Unequal gate delays, voltage, temperature, process and routing variation can distort pulse widths. RTL delay operators are simulation constructs. See [UCSB frequency multipliers](https://web.ece.ucsb.edu/Faculty/rodwell/Classes/ece218c/notes/frequency_multipliers.pdf) and [LibreLane timing closure](https://librelane.readthedocs.io/en/latest/usage/timing_closure/index.html).
 
-| Host link | Raw byte rate | 16-byte payload with 24-byte submit and 24-byte FETCH |
+The owner selected the PLL path. No qualified CMOS5L clock macro or lock model has been identified here. Per AGENTS.md do not generate an internal clock in RTL. Use a single supplied system clock and enables. Physical evaluation must resolve reference, ratio, lock/reset behavior, bypass, jitter, clock constraints, macro license, area, power and precheck before relying on a multiplied clock. Retain 66 MHz as the target with 60 MHz fallback. No 132 MHz assumption.
+
+| Host SPI | Raw B/s | 16 payload bytes per 26-byte SUBMIT + 26-byte FETCH |
 |---|---:|---:|
-| SPI 1 MHz | 125,000 B/s | 41,667 B/s |
-| SPI 3 MHz | 375,000 B/s | 125,000 B/s |
+| 1 MHz | 125,000 | 38,462 B/s |
+| 3 MHz | 375,000 | 115,385 B/s |
 
-SPI rates exclude gaps, result polling, optional CRC and release. Four different continuous 115200 UART streams require 46,080 payload B/s. One MHz SPI under this framing falls short. For a 64-byte example image, four 16-byte writes with four full FETCH frames total 1,536 SPI clocks. That is 1.536 ms at 1 MHz or 0.512 ms at 3 MHz, before gaps, interleaved data, verification and activation.
+416 clocks per pair before gaps, polling or release. Four distinct 115200 UART streams require 46,080 payload B/s. One MHz SPI falls short. A 64-byte upload in four chunks needs 1,664 clocks with replies, excluding activation. A 256-byte image needs 6,656 clocks.
 
 ## V3.1 program targets
 
@@ -204,30 +181,17 @@ SPI rates exclude gaps, result polling, optional CRC and release. Four different
 
 **Test programmability before RTL freeze.** A plain fixed-duty shifter cannot express every waveform. Check a generic data-dependent high-time primitive with a fixed total period for DShot, transitions at the half-bit for Manchester, and sample/wait/timeout plus open-drain release for I²C. Verify scalar instruction overhead, timer quantization and actual pin edges. For new protocols within those primitives, upload custom assembly and profiles. A new physical layer or unsupported timing may still require external hardware or an architectural change.
 
-## Questions before architecture signoff
+## Implementation sequence
 
-| ID | Decision needed | Suggested answer, pending owner confirmation |
-|---|---|---|
-| Q1 | Resolved | Four SPI pads for all host traffic, 20 shared device positions |
-| Q2 | Resolved | Poll live status over SPI. No additional reserved pin |
-| Q3 | Resolved | Independent PCs and branches sharing one instruction image |
-| Q4 | Are both broadcast and striped groups needed? What if the payload cannot divide evenly? | Both. Reject unequal synchronous tails initially |
-| Q5 | Live upload confirmed. When does new code become executable? | Recommend explicit ACTIVATE at a global safe point. Decide whether per-lane replacement is needed |
-| Q6 | Accept the header, 16-byte limit, four slots and one pending host reply per port? | Yes for review. Longer transfers require explicit continuation and CS policies |
-| Q7 | How should corrupted or repeated packets be handled? | Consider SPI CRC, reject duplicate live tags and retain results through explicit release |
-| Q8 | What needs to happen if one lane faults? | Stop affected job at safe idle, preserve progress, signal error and keep unrelated jobs running |
-| Q9 | Which DShot variant and feedback mode must ship? | Start with one-way DShot150/300/600. Qualify 1200 and telemetry separately |
-| Q10 | What are the signoff boundaries? | Confirm 66 MHz clock source, 60 MHz fallback, 0.80 mm² definition, required overlap and maximum acceptable response delay |
-
-## Next engineering steps
-
-1. Record owner answers by question ID here. Align architecture, register map, pin numbers, diagram and handoff after approval. Keep an explicit change log.
-2. Establish a timing and memory budget with actual assembly listings. V2's 4-bit opcode field was already full, and a 32-word program needs 5-bit branch targets. Do not silently reuse V2 encodings.
-3. Specify permissions, state transition timing, status snapshots, packet retries, fault priority, reset, board constraints and every interface before RTL. With 32 × 16-bit shared IMEM, four 16-byte slots and four 32-bit scratch words, the example subtotal is 144 bytes before live-update storage, or 208 bytes with another 64-byte image. Include context state, staging, timers, profiles and routing separately.
-4. After architectural review, implement the scalar bridge first. Add one timed lane then four, masked launches, feedback and optional scheduling. Build a self-checking bench per RTL block and record commands, tool versions and evidence on the implementation machine.
-5. Verify partial packets, program changes during transfers, simultaneous status reads, lost replies, pin collisions, unequal rates, reset and timeout recovery. Compare measured traces to independent decoders. No claim of running hardware precedes those checks.
+1. SPI transport and live program upload with atomic activation. See [contract](SPI.md).
+2. Shared fetch/decode and per-context control, including blocked-lane and branch hazards. Validate assembly listings and cycle counts before assigning binary fields.
+3. Packet slot ownership, GPIO allocation, timed monitor, events and optional IRQ. Verify concurrent protocols with pin decoders.
+4. Measure each addition against the 0.80 mm² budget and 66 MHz target. A maximum-depth 128 × 16-bit active image plus staging, four slots and four shared words costs 592 raw bytes before metadata, timers, contexts and control. Depth is an engineering starting point, subject to synthesis.
 
 ### Answer log
+
+* 2 January 2027 — Latest ten answers incorporated above. The earlier one-PC and multi-decoder alternatives are superseded. SPI always live, one shared fetch/decode, context-local PCs, time-limited MONITOR and configurable IRQ. The SPI slice starts RTL first.
+
 
 * 2 January 2027 — Confirmed four-wire SPI for live program upload, packets and status. The remaining 20 pads are for devices. Each lane branches independently from shared IMEM while the scalar continues. This supersedes the separate loader and single-PC options.
 
