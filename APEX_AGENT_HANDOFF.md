@@ -1,26 +1,98 @@
-# APEX / SUS Bridge — project handoff for the next agent
+# APEX / SUS Bridge — V3.0 project handoff
 
-> For later decisions, use the [V3.0 living record](version%203.0/DECISIONS.md). The standalone snapshot below reflects 1 January and predates the UART loader proposal and DShot requirement.
+**2 January 2027 · ISA revision 2 · Icarus regression passed · Vivado pending**
 
-**Snapshot • 1 January 2027 • Architecture review before RTL • Standalone Markdown**
+APEX connects a host to programmable peripheral interfaces. The host loads assembly, assigns pins and submits tagged packets through one always-live SPI connection. Four lanes can branch on peripheral feedback independently while the scalar handles a wider packet. The implementation is in the repository. **Resume from the passing RTL and tests.** The January 1 design exploration is preserved in the historical appendix.
 
-This file is designed to travel alone. It includes the project brief, the latest owner corrections, a plain-text architecture diagram, candidate interfaces, examples, background from both supplied references, the current evidence, open decisions and a continuation plan. The other files named below are useful for reconciliation if you have the repository. No other local file is needed to understand the design.
+[Architecture schematic](version%203.0/SCHEMATIC.svg) · [ISA](version%203.0/ISA.md) · [SPI](version%203.0/SPI.md) · [Protocol wiring and packet bytes](version%203.0/PROTOCOLS.md) · [Waveforms](reports/parallel.svg) · [Verification record](reports/verification.md) · [Decisions](version%203.0/DECISIONS.md)
 
-## Start here
+## Progress from this chat
 
-> Continue the design of **APEX**, a runtime-programmable communication bridge ASIC for the Jane Street × Tiny Tapeout protocol emulator competition. Start with one programmable scalar control path. Use one shared GPIO bank and one host connection for programs, configuration and payloads. Later, offload bounded transfers to masked lanes with local timing. Keep packet ownership, timing, feedback and safe GPIO behavior explicit. **The next job is to settle the required concurrency and internal interfaces before writing final RTL.** Preserve the owner's latest corrections over the older implementation handbook. If the owner provides later decisions or a newer repository snapshot, reconcile those first.
+The working branch at handoff was `docs/version-3-architecture`. Commit `e8d1305` contains the tested RTL, the SYNC fix and the diagrams. The verification record refers to the same source as `d2386fc` plus the changes subsequently included in `e8d1305`. The handoff update follows that commit.
 
-**What to do in the first session**
+- [x] Finalize V3.0 pin sharing, program upload, single fetch/decode, independent branching, local timing, packet ownership, monitoring and optional IRQ.
+- [x] Implement the revision 2 ISA in RTL and the Python assembler. All 58 operation forms appeared at issue in Icarus. The assembler checks include 16 known encodings and 15 rejected inputs.
+- [x] Integrate the five design files listed in [test/rtl.f](test/rtl.f) under [tt_um_apex](src/top/tt_um_apex.v). The standalone loader wrapper is only for its separate bench.
+- [x] Run all four self-checking Icarus benches. Check live upload, allocation, timing, return data, errors, reset and lane reuse.
+- [x] Demonstrate simultaneous traffic on four lanes and an independent 16-byte scalar job. Record the schematic, exact signal assignments, packet headers and VCD-derived timing diagram.
+- [x] Record current evidence, remaining risks and the continuation plan here.
 
-1. If a workspace is present, inspect its instructions, Git state and current source tree without overwriting changes. Compare with the snapshot below. If you only have this file, proceed with architectural analysis.
-2. Present a short decision sheet for the two demonstrations in section 7. Identify which transfers overlap, which engine performs each step, who owns every pin and slot, and what happens when a device stalls.
-3. Decide whether the target needs two independent programs that can both branch and block at the same time. One control program plus timed lanes handles independent *rates* but does not guarantee simultaneous independent *programs*.
-4. Produce a candidate resource and timing table, a packet/response timeline, and a rough instruction count including error paths. State which conclusions are calculations, assumptions or measurements. Bring the consequential choices to the owner in small groups.
-5. Record accepted decisions and revised interfaces before encoding or implementation. The owner wants staged finalization. Avoid turning a suggested address, cycle count or opcode into an approved contract by repetition.
+**Remaining from the requested chat milestone:** no known unfinished item in the defined revision 2 implementation, Icarus regression or five-context example. The tests cover selected workloads. Instruction issue coverage alone does not prove every result or timing corner. The next verification phase is separate.
 
-**Most useful first question for the owner if still unresolved**
+## Current design in one page
 
-> While one peripheral holds an I²C transaction in clock stretch, must APEX begin another unrelated protocol that requires its own branching and feedback, or is it enough for already launched UART/SPI transfers to continue? The first case may need another context or a resumable scheduler. The second fits the proposed single scalar plus timed lanes.
+```text
+Host SPI (4 pads) → frame synchronizers, CRC and command routing ↔ held reply
+                          ├─ 2 × 256-byte program banks → 1 active 128 × 16 image
+                          └─ 4 × 16-byte slots, profiles, status and scratch
+                                                ↕
+         five PCs → one round-robin fetch/decode → shared execution and dispatch
+                          ├─ lanes 0–3, 8-bit ACC each, 4 local timing FSMs
+                          └─ scalar 4, 32-bit ACC, 1 local timing FSM
+                                                ↕
+              synchronized inputs + registered pin ownership + MONITOR / IRQ
+                          ↕ 8 bidirectional, 7 output, 5 input
+```
+
+- **Execution.** One fetch cycle and one execute cycle share the decoder and arithmetic path. Each context has its own PC, loop counter, return link, cursor and local timing state. A waiting lane stops requesting instructions while other contexts continue. The five FSMs advance on the supplied system clock. One lane means an 8-bit execution context. A serial GPIO carries one logic level at a time.
+- **Host and pads.** SPI mode 0 uses ui_in[0/1/2] for SCK/MOSI/CS_N and uo_out[0] for MISO. Use point-to-point wiring because MISO drives low when deselected. G0–G7 are uio[0–7], G8–G14 are uo_out[1–7], G15–G19 are ui_in[3–7]. There is one shared pool. I²C SDA/SCL and open-drain CS need external pull-ups. Reset or disable releases bidirectional drivers, forces dedicated outputs low and invalidates code.
+- **Programming.** Each request uses eight header bytes, zero to sixteen payload bytes and CRC-16. Retrieve the held response with FETCH. Write consecutive bytes to 0x1100 while jobs run. ACTIVATE at 0x1000 checks image length and entry. It returns BUSY until all running contexts, the pending fetch and the monitor lease are idle. A failed activation preserves staging. No separate programming UART or generated clock.
+- **Routing.** One valid SUBMIT allocates a complete 1–16 byte slot and reserves all selected outputs. Addresses 0x2000 through 0x2300 in steps of 0x100 select individual lanes. 0x2E00 selects a masked broadcast or stripe. 0x2F00 selects the scalar with request mask zero. Configure context x at 0x3x00 and CS/GO at 0x3x0C. Read the result at 0x5000 plus slot × 0x100 with the original tag, check done/fault masks, then RELEASE. Results replace bytes in the same slot. The 128-bit limit is per packet. Larger messages require software fragmentation.
+- **Feedback.** SNAPSHOT at 0x0F00 captures running, timing, events, slots and PCs. Four shared 32-bit scratch words start at 0x0F10. The scalar can read events, branch and acknowledge them. Local FSMs handle bit timing without per-bit interrupts. MONITOR leases one free output for a specified number of clocks. Optional masked IRQ uses another configured output. The example uses G12 for monitoring and G14 for IRQ in a separate run.
+- **Synchronization.** GO makes waiting contexts eligible to issue. WAVE SYNC aligns clocked edges for members of the same job. A regression first reproduced a retired lane releasing its old peers when reused by a new slot. The fix requires the original group to remain intact. Use equal rendezvous counts. An incomplete group may need global ABORT, which also stops unrelated jobs.
+
+## Parallel run and evidence
+
+[programs/parallel.asm](programs/parallel.asm) and [test/tb_parallel.v](test/tb_parallel.v) hold G19 low while four frames arrive serially. A snapshot reports running 1F, timed 1F and occupied slots 0F. Raising G19 releases five independent contexts. Tags and payload bytes below are hexadecimal. Entry addresses are decimal words.
+
+| Context | Slot / tag | Entry and pins | Observed data |
+|---|---|---|---|
+| L0 UART TX | 0 / 31 | 0, G8, 573 clocks/bit | 41 43 from even positions |
+| L1 UART TX | 0 / 31 | 0, G9, 6875 clocks/bit | 42 44 from odd positions |
+| L2 SPI mode 0 | 1 / 32 | 8, G10 MOSI, G11 SCK, G16 MISO, G2 CS_N | TX 96 43 E5 0A, RX CB D1 5A 73 |
+| L3 I²C | 2 / 33 | 36, G0 SDA, G1 SCL | Read CA FE from address 48, register 0F, with repeated START and clock stretching |
+| Scalar Manchester TX | 3 / 34 | 20, G12, 132 clocks/bit | Packed 12345678 into scratch 0 and transmitted 1234567890ABCDEF01020304FEDCBA98 |
+
+The bench observed **2,221 cycles with all five running** and **2,067 with all five timing machines busy**, including waits. It also checked the subsequent I²C NACK path. The independent scalar used the full 16-byte slot while each lane transferred two or four bytes. Other fixtures test UART RX, SPI modes 0–3, DShot TX pulse counts at four settings, PWM, shared-strobe serial, READY/ACK, events and scalar-to-lane forwarding.
+
+| Icarus bench | Passing result |
+|---|---|
+| tb_apex_loader | 41 reply checks, 204,689 protected fetch cycles and 2 bank switches |
+| tb_apex_system | 112 SPI transactions |
+| tb_parallel | 41 SPI transactions |
+| tb_protocols | 88 SPI transactions including the slot reuse regression |
+
+### Reproduce the checkpoint
+
+Python 3.12.4 and Icarus Verilog / VVP 0.9.7 were used on Windows. From the repository root run the following. The runner isolates the child-process search path and temporary directory, which allowed the installed compiler to run after its earlier 0xC0000005 failures.
+
+```powershell
+$env:IVERILOG_BIN = 'C:\iverilog\bin'
+python tools/regress.py
+& 'C:\iverilog\bin\vvp.exe' build/tb_parallel.vvp +vcd
+```
+
+The runner creates the three images and checks PASS/FAIL text as well as return codes. The final command optionally regenerates `build/parallel.vcd`. See [test instructions](test/README.md) and [full run record](reports/verification.md). An earlier exploratory Yosys run used older RTL. It has no bearing on final area or frequency. The current regression needs only Python and Icarus.
+
+## Remaining work after this chat
+
+1. **Vivado verification on the intended system.** Select the FPGA part and board clock, import the five files from test/rtl.f, add the benches as simulation sources, make the assembled images and include paths available, and compare replies and pin traces with the Icarus results. Record the exact tool version, constraints and any differences. No Vivado run has been performed.
+2. **Extend verification before hardware use.** Prioritize a finite I²C stretch timeout with recovery, UART framing errors and back-to-back bytes, randomized overlapping submissions, invalid encodings and interrupted updates. The parallel demo uses timeout zero and a bench watchdog. Review any use of global ABORT. A full autonomous sensor-to-UART route under backpressure is still an extension.
+3. **Check physical feasibility.** Constrain the system clock and I/O, examine synchronizers, resource utilization, memory mapping, timing and reset behavior. The benches use a 10 ns simulation clock. The 66 MHz design target and 0.80 mm² ASIC budget remain unverified. FPGA utilization cannot establish ASIC area. No PLL is instantiated.
+4. **Qualify the protocols on real devices.** Measure line rise times, setup/hold, returned data, continuous traffic and gaps between bytes. The I²C demo is single-controller. DShot covers TX waveform timing with a host-supplied frame. ESC interoperability and telemetry remain open. Treat V3.1 expansion and an optional AXI4-Lite adapter as later work.
+
+<a id="resume-prompt"></a>
+
+### Copyable prompt for the next agent
+
+> Continue APEX V3.0 from the revision 2 Icarus checkpoint at e8d1305. Check the working tree and AGENTS.md first. Preserve the shared SPI host, one pin pool, one fetch/decode path, five independent PCs and local timing FSMs. Read the ISA, protocol wiring and verification record. The next planned phase is Vivado verification on the designated system. Keep the passing Icarus run as the comparison baseline. Record proposed interface changes before implementation and distinguish simulated results from physical measurements. Do not restart architecture selection based on the historical appendix.
+
+## Historical appendix
+
+<details>
+<summary>1 January 2027 exploration, alternatives, source comparisons and earlier plans</summary>
+
+The following material predates V3.0 RTL. Its instructions, pending decisions, branch names, tool status and example encodings describe that earlier point only. The checkpoint above and the current V3.0 documents take precedence.
 
 ### Navigation
 
@@ -666,14 +738,4 @@ The V2 handbook additionally identified a possible previous local SPI exercise, 
 
 Start with a brief explanation of what the chip does, the design approach, actual progress and the few choices that need focus. Follow with a diagram, a concrete transaction and cycle or storage arithmetic. Explain trade-offs using the same workloads. Distinguish proposed, agreed, calculated, simulated and physically measured values. Avoid presenting an aspirational feature list as implemented capability. The owner prefers architecture decisions in parts and will run hardware tools on a separate system.
 
-<a id="resume-prompt"></a>
-
-### Copyable prompt for the next agent
-
-> Read this complete APEX handoff as a dated snapshot and reconcile it with any newer owner instructions and repository state. We are designing a runtime-programmable packet bridge for the Jane Street × Tiny Tapeout ASIC competition. Keep one shared 20-position GPIO pool with physical direction limits, one host interface for programs and data, a scalar-first execution model, atomic packets, lane masking and feedback. Target 66 MHz and 0.80 mm². AXI4-Lite is the maximum future AMBA scope.
->
-> Start with the **concurrency and interface decision review**. Trace a two-rate masked UART submission and an autonomous I²C sensor-to-UART route, including a clock-stretch timeout while another lane is busy. Show the exact resource, timing, pin and packet ownership assumptions. Decide whether one PC plus timed lanes is sufficient, identify the smallest changes if it is not, and propose the first short set of decisions for the owner. Record interface changes before RTL. Preserve existing work. Do not revive the retired split-GPIO V2 design or assume any RTL, tests, area or frequency results exist without inspecting evidence.
-
----
-
-**End of standalone handoff.** After a decision is accepted, record its date, the chosen option, why it won, alternatives considered, affected interfaces and evidence still required. Keep the next session's starting point unambiguous.
+</details>

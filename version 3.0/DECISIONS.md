@@ -2,7 +2,7 @@
 
 **2 January 2027 · V3.0 architecture baseline · ISA revision 2 · [RTL schematic](SCHEMATIC.svg) · [Test evidence](../reports/verification.md)**
 
-This is the running record for future sessions. Append dated answers to the log, update the decision table and mark superseded choices. The earlier `APEX_AGENT_HANDOFF.md` is a 1 January snapshot. This record takes precedence for later owner decisions. A recommended default remains open until accepted.
+This is the running record for future sessions. Append dated answers to the log, update the decision table and mark superseded choices. The [current handoff](../APEX_AGENT_HANDOFF.md) summarizes the 2 January Icarus checkpoint and keeps the 1 January exploration in a historical appendix. A recommended default remains open until accepted.
 
 ## How we got here
 

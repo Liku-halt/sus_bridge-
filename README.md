@@ -6,4 +6,4 @@ APEX is a programmable protocol bridge. Four fixed SPI pins carry programs, data
 
 Run `python tools/regress.py` from the repository root with Python and Icarus Verilog installed. The regression assembles three images and runs four self-checking benches, including two UART links, SPI, I²C and an independent 16-byte scalar transfer together.
 
-The [V3.0 project guide](version%203.0/README.md) indexes the current files. The [top level](src/top/tt_um_apex.v) and [source list](test/rtl.f) define the integrated RTL. Vivado verification, physical timing and area checks are pending. The files in `docs/` and the January 1 handoff are historical design material.
+The [current handoff and remaining tasks](APEX_AGENT_HANDOFF.md) summarize the passing Icarus checkpoint and the next verification phase. The [V3.0 project guide](version%203.0/README.md) indexes the current files. The [top level](src/top/tt_um_apex.v) and [source list](test/rtl.f) define the integrated RTL. Vivado verification, physical timing and area checks are pending. The files in `docs/` are historical design material.
