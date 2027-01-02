@@ -1,0 +1,11 @@
+# Optional Win64 build tool only. Licenses from wheel metadata 2027-01-02.
+# ISC
+yowasp-yosys==0.72.0.0.post1310 --hash=sha256:dd1399950a55b71a9e4bbfeeb3b7cc8218019da9a872d9e3204f403ea6f73f38
+# ISC
+yowasp-runtime==1.96 --hash=sha256:4ff456a4a6dff9d689c7feac9f68fb1492bed4cf873450d7b41259fa31645783
+# MIT
+platformdirs==4.16.0 --hash=sha256:b1e850499b77dd0c1d949a34c72f54efa964c59e66eb94bcc9ea05ceeb33dc18
+# Apache-2.0 WITH LLVM-exception
+wasmtime==47.0.1 --hash=sha256:4e46a4a29092a2ac1001159d5673e2a23996f4474261c791401867b1630429f4
+# BSD-3-Clause
+click==8.5.1 --hash=sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37

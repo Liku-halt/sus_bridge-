@@ -29,4 +29,6 @@ A single logical instruction space uses two physical banks behind an atomic sele
 
 ## Internal boundary
 
+The integration module `apex_loader` connects the SPI pins to the program store. Its inputs are clk, rst_n, ena, cs_n, sck, mosi, quiescent, fetch and pc[6:0]. Its outputs are miso, restart, entry_pc[6:0], instruction_valid and instruction[15:0]. The consumer samples instruction only while instruction_valid is asserted. The execution controller owns quiescent and must coordinate restart for every context. The module does not own any device GPIO. The testbench supplies the execution controller inputs until that logic exists.
+
 The SPI receiver emits a one-cycle request or bad-frame pulse only for a free endpoint. Body bits 191:184 are byte 0, down to 7:0 for byte 23. Only the indicated body bytes are meaningful. The endpoint latches the request, keeps ready low while processing or holding a response, and holds reply data stable through the consume pulse. The frontend snapshots reply availability at CS assertion. This dedicated boundary has one initiator and one outstanding command. A future shared router must insert a holding register for downstream stalls. No internal generated clocks.

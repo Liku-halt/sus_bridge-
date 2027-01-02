@@ -1,0 +1,10 @@
+# Technology-independent structural checks only.
+read_verilog src/loader/apex_spi_frame.v src/loader/apex_program_store.v
+read_verilog src/vector/apex_wave.v src/scalar/apex_core.v src/top/tt_um_apex.v
+hierarchy -check -top tt_um_apex
+proc
+opt
+check -assert
+synth -top tt_um_apex -noabc
+check -assert
+stat
