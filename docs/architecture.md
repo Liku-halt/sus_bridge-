@@ -1,5 +1,7 @@
 # APEX programmable protocol bridge
 
+> The [V3.0 decision log](../version%203.0/DECISIONS.md) supersedes this draft. Four-wire SPI including live uploads and 20 device pins are confirmed. Each lane branches independently with its own PC in shared instruction memory. The single-PC discussion and SVG below are historical.
+
 **Architecture decision draft · before RTL**
 
 This proposal replaces the V2 split GPIO and separate scalar/vector program model. It records options and suggested values for review. The repository has no implemented ISA, working protocol engines or physical measurements. No packet encoding here is frozen.

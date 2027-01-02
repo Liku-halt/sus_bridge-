@@ -1,5 +1,7 @@
 # APEX / SUS Bridge — project handoff for the next agent
 
+> For later decisions, use the [V3.0 living record](version%203.0/DECISIONS.md). The standalone snapshot below reflects 1 January and predates the UART loader proposal and DShot requirement.
+
 **Snapshot • 1 January 2027 • Architecture review before RTL • Standalone Markdown**
 
 This file is designed to travel alone. It includes the project brief, the latest owner corrections, a plain-text architecture diagram, candidate interfaces, examples, background from both supplied references, the current evidence, open decisions and a continuation plan. The other files named below are useful for reconciliation if you have the repository. No other local file is needed to understand the design.
