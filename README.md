@@ -1,7 +1,9 @@
-# SUS Bridge (APEX) — Version 3.0
+# SUS Bridge / APEX V3.0
 
-Start with the [V3.0 architecture diagram and decisions](version%203.0/DECISIONS.md#functional-structure). Four SPI pads carry live program uploads, commands, payloads and status. The remaining 20 positions form one shared peripheral pin pool.
+APEX is a programmable protocol bridge. Four fixed SPI pins carry programs, data, results and status. Four 8-bit lanes and one 32-bit scalar share one instruction memory, one fetch/decode unit and 20 assignable peripheral pins. Each context has its own PC and timing machine.
 
-Draft programmable protocol bridge ASIC for Jane Street × Tiny Tapeout. The [Version 3.0 project](version%203.0/README.md) uses one shared instruction memory with independent program counters for the scalar and each lane.
+[Architecture schematic](version%203.0/SCHEMATIC.svg) · [ISA](version%203.0/ISA.md) · [Pin assignments and packets](version%203.0/PROTOCOLS.md) · [Measured waveforms](reports/parallel.svg) · [Verification record](reports/verification.md)
 
-The [SPI loader RTL](src/loader/README.md) and [testbench](test/README.md) are written but [unverified](reports/loader.md). The [earlier diagram](docs/apex-architecture.svg), [architecture draft](docs/architecture.md), [ISA comparison](docs/isa.md) and [roadmap](docs/roadmap.md) predate the independent lane PCs. See [AGENTS.md](AGENTS.md) for repository instructions.
+Run `python tools/regress.py` from the repository root with Python and Icarus Verilog installed. The regression assembles three images and runs four self-checking benches, including two UART links, SPI, I²C and an independent 16-byte scalar transfer together.
+
+The [V3.0 project guide](version%203.0/README.md) indexes the current files. The [top level](src/top/tt_um_apex.v) and [source list](test/rtl.f) define the integrated RTL. Vivado verification, physical timing and area checks are pending. The files in `docs/` and the January 1 handoff are historical design material.

@@ -10,6 +10,11 @@ module tb_parallel;
         .uo_out(out),.uio_in(resolved),.uio_out(pad_out),.uio_oe(oe));
     always #5 clk=~clk;
     integer checks, half, all_running, all_timed;
+    initial if ($test$plusargs("vcd")) begin
+        $dumpfile("build/parallel.vcd");
+        $dumpvars(0, cs_n, sck, mosi, miso, go, out, oe, sda, scl, select_n,
+                  spi_in, dut.core.running, dut.core.timed, dut.core.used);
+    end
     reg [207:0] rx;
     reg [15:0] image [0:127];
     reg [127:0] block_data;

@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1530" viewBox="0 0 1920 1530" role="img" aria-labelledby="t d"><title id="t">APEX V3.0 RTL schematic</title><desc id="d">SPI request and reply routing, two instruction banks, five independent contexts sharing one front end, five timing FSMs, and one registered pin router. Logical design in tt_um_apex, not physical placement.</desc>
+<rect x="0" y="0" width="1920" height="1530" fill="#f6f9fc" stroke="none" stroke-width="1.6"/>
+<rect x="0" y="0" width="1920" height="104" fill="#122e47" stroke="none" stroke-width="1.6"/>
+<text x="42" y="47" font-family="Segoe UI, Arial, sans-serif" font-size="34" fill="#ffffff" font-weight="700" text-anchor="start">APEX    /    Programmable protocol bridge</text>
+<text x="43" y="81" font-family="Segoe UI, Arial, sans-serif" font-size="21" fill="#dce8f7" font-weight="400" text-anchor="start">V3.0     •     RTL schematic     /     tt_um_apex     /     ISA revision 2</text>
+<text x="1870" y="44" font-family="Segoe UI, Arial, sans-serif" font-size="20" fill="#82e1cf" font-weight="700" text-anchor="end">01    HOST    →    STORAGE    →    EXECUTION    →    I/O</text>
+<text x="1870" y="78" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#eff5fa" font-weight="400" text-anchor="end">One supplied system clock     •     synchronous internal reset     •     no PLL instance</text>
+<text x="42" y="153" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#4e6479" font-weight="700" text-anchor="start">HOST PADS</text>
+<text x="345" y="153" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#195da1" font-weight="700" text-anchor="start">SERIAL FRONT END</text>
+<text x="875" y="153" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#195da1" font-weight="700" text-anchor="start">TOP-LEVEL LOGIC</text>
+<text x="1360" y="153" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#6a4499" font-weight="700" text-anchor="start">INSTRUCTION MEMORY</text>
+<rect x="345" y="180" width="380" height="221" fill="#fff" stroke="#195da1" stroke-width="2"/>
+<rect x="345" y="180" width="380" height="45" fill="#195da1" stroke="none" stroke-width="1.6"/>
+<text x="360" y="210" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">apex_spi_frame  /  spi</text>
+<text x="360" y="258" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Two-flop input synchronizers</text>
+<text x="360" y="287" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Mode 0  •  MSB first  •  CRC-16</text>
+<text x="360" y="316" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">8-byte header + 0–16 data bytes</text>
+<text x="360" y="345" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Commit on valid CS release</text>
+<text x="360" y="374" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Shift prior reply during FETCH</text>
+<rect x="875" y="180" width="310" height="221" fill="#fff" stroke="#195da1" stroke-width="2"/>
+<rect x="875" y="180" width="310" height="45" fill="#195da1" stroke="none" stroke-width="1.6"/>
+<text x="890" y="210" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">Route + reply mux</text>
+<text x="890" y="258" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Loader or core request</text>
+<text x="890" y="287" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">One pending response</text>
+<text x="890" y="316" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Return selected reply</text>
+<text x="890" y="345" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Gate ready and consume</text>
+<text x="890" y="374" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">No second SPI endpoint</text>
+<rect x="1360" y="180" width="514" height="221" fill="#fff" stroke="#6a4499" stroke-width="2"/>
+<rect x="1360" y="180" width="514" height="45" fill="#6a4499" stroke="none" stroke-width="1.6"/>
+<text x="1375" y="210" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">apex_program_store  /  imem</text>
+<text x="1375" y="258" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">2 × 256 bytes  •  128 × 16 active words</text>
+<text x="1375" y="287" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">0x1100 staging writes  /  0x1000 active reads</text>
+<text x="1375" y="316" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">ACTIVATE checks size, entry and quiescent</text>
+<text x="1375" y="345" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Toggle bank, signal restart, invalidate old fetch</text>
+<text x="1375" y="374" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Synchronous read port shared by five PCs</text>
+<text x="42" y="226" font-family="Segoe UI, Arial, sans-serif" font-size="19" fill="#122e47" font-weight="700" text-anchor="start">ui_in[0]    SCK</text>
+<polyline points="235,220 345,220" fill="none" stroke="#195da1" stroke-width="2.4"/>
+<polygon points="345,220 333,225 333,225" fill="#195da1"/>
+<text x="42" y="273" font-family="Segoe UI, Arial, sans-serif" font-size="19" fill="#122e47" font-weight="700" text-anchor="start">ui_in[1]    MOSI</text>
+<polyline points="235,267 345,267" fill="none" stroke="#195da1" stroke-width="2.4"/>
+<polygon points="345,267 333,272 333,272" fill="#195da1"/>
+<text x="42" y="320" font-family="Segoe UI, Arial, sans-serif" font-size="19" fill="#122e47" font-weight="700" text-anchor="start">ui_in[2]    CS_N</text>
+<polyline points="235,314 345,314" fill="none" stroke="#195da1" stroke-width="2.4"/>
+<polygon points="345,314 333,319 333,319" fill="#195da1"/>
+<text x="42" y="367" font-family="Segoe UI, Arial, sans-serif" font-size="19" fill="#122e47" font-weight="700" text-anchor="start">uo_out[0]    MISO</text>
+<polyline points="345,361 235,361" fill="none" stroke="#195da1" stroke-width="2.4"/>
+<polygon points="235,361 247,356 247,356" fill="#195da1"/>
+<polyline points="725,240 875,240" fill="none" stroke="#195da1" stroke-width="2.4"/>
+<polygon points="875,240 863,245 863,245" fill="#195da1"/>
+<text x="800" y="227" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#195da1" font-weight="700" text-anchor="middle">body [191:0]</text>
+<polyline points="875,334 725,334" fill="none" stroke="#195da1" stroke-width="2.4"/>
+<polygon points="725,334 737,329 737,329" fill="#195da1"/>
+<text x="800" y="321" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#195da1" font-weight="700" text-anchor="middle">reply [191:0]</text>
+<polyline points="1185,240 1360,240" fill="none" stroke="#6a4499" stroke-width="2.4"/>
+<polygon points="1360,240 1348,245 1348,245" fill="#6a4499"/>
+<text x="1273" y="227" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#6a4499" font-weight="700" text-anchor="middle">load / bad frame</text>
+<polyline points="1360,334 1185,334" fill="none" stroke="#6a4499" stroke-width="2.4"/>
+<polygon points="1185,334 1197,329 1197,329" fill="#6a4499"/>
+<text x="1273" y="321" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#6a4499" font-weight="700" text-anchor="middle">loader reply</text>
+<rect x="345" y="475" width="1529" height="842" fill="#edf3f8" stroke="#122e47" stroke-width="2"/>
+<text x="366" y="511" font-family="Segoe UI, Arial, sans-serif" font-size="24" fill="#122e47" font-weight="700" text-anchor="start">apex_core  /  core</text>
+<text x="366" y="540" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#4e6479" font-weight="400" text-anchor="start">One grant per issue  •  contexts 0–3 and scalar 4</text>
+<rect x="380" y="568" width="370" height="224" fill="#fff" stroke="#00776b" stroke-width="2"/>
+<rect x="380" y="568" width="370" height="45" fill="#00776b" stroke="none" stroke-width="1.6"/>
+<text x="395" y="598" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">Packet store + allocation</text>
+<text x="395" y="646" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">4 × 128-bit payloads</text>
+<text x="395" y="675" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Tag, length, stride and cursor</text>
+<text x="395" y="704" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Participant / done / fault masks</text>
+<text x="395" y="733" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Atomic launch and slot release</text>
+<text x="395" y="762" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">GET  /  PUT  /  PACK  /  FORWARD</text>
+<rect x="875" y="568" width="310" height="224" fill="#fff" stroke="#195da1" stroke-width="2"/>
+<rect x="875" y="568" width="310" height="45" fill="#195da1" stroke="none" stroke-width="1.6"/>
+<text x="890" y="598" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">Control registers</text>
+<text x="890" y="646" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">4 × 32-bit shared scratch</text>
+<text x="890" y="675" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">5 × 96-bit profile + CS / GO</text>
+<text x="890" y="704" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Snapshot, IRQ and events</text>
+<text x="890" y="733" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Admission and ownership</text>
+<text x="890" y="762" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Monitor source and lease</text>
+<rect x="1360" y="568" width="480" height="224" fill="#fff" stroke="#6a4499" stroke-width="2"/>
+<rect x="1360" y="568" width="480" height="45" fill="#6a4499" stroke="none" stroke-width="1.6"/>
+<text x="1375" y="598" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">Fetch, decode and dispatch</text>
+<text x="1375" y="646" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Five PCs, links, loops and wait states</text>
+<text x="1375" y="675" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Round-robin fetch  →  execute 16-bit word</text>
+<text x="1375" y="704" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Shared ALU and context writeback</text>
+<text x="1375" y="733" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Lane ACC × 4 (8-bit)  /  scalar ACC (32-bit)</text>
+<text x="1375" y="762" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Branch, error, timing issue and slot access</text>
+<polyline points="935,401 935,568" fill="none" stroke="#195da1" stroke-width="3"/>
+<polygon points="935,568 940,556 930,556" fill="#195da1"/>
+<polygon points="935,401 930,413 940,413" fill="#195da1"/>
+<text x="952" y="450" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#195da1" font-weight="700" text-anchor="start">core request / reply</text>
+<polyline points="1420,568 1420,401" fill="none" stroke="#6a4499" stroke-width="2.4"/>
+<polygon points="1420,401 1415,413 1425,413" fill="#6a4499"/>
+<text x="1436" y="445" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#6a4499" font-weight="700" text-anchor="start">fetch, PC [6:0]</text>
+<polyline points="1630,401 1630,568" fill="none" stroke="#6a4499" stroke-width="2.4"/>
+<polygon points="1630,568 1635,556 1625,556" fill="#6a4499"/>
+<text x="1646" y="445" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#6a4499" font-weight="700" text-anchor="start">IR [15:0], valid</text>
+<text x="1646" y="470" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#6a4499" font-weight="400" text-anchor="start">restart, entry PC</text>
+<polyline points="1824,568 1824,401" fill="none" stroke="#6a4499" stroke-width="2.4"/>
+<polygon points="1824,401 1819,413 1829,413" fill="#6a4499"/>
+<text x="1810" y="524" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#6a4499" font-weight="400" text-anchor="end">quiescent</text>
+<polyline points="750,661 875,661" fill="none" stroke="#00776b" stroke-width="2.4"/>
+<polygon points="875,661 863,666 863,666" fill="#00776b"/>
+<polygon points="750,661 762,656 762,656" fill="#00776b"/>
+<text x="812" y="645" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#00776b" font-weight="700" text-anchor="middle">job</text>
+<polyline points="1185,661 1360,661" fill="none" stroke="#6a4499" stroke-width="2.4"/>
+<polygon points="1360,661 1348,666 1348,666" fill="#6a4499"/>
+<polygon points="1185,661 1197,656 1197,656" fill="#6a4499"/>
+<text x="1272" y="645" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#6a4499" font-weight="700" text-anchor="middle">state / issue</text>
+<polyline points="636,792 636,821 1540,821 1540,792" fill="none" stroke="#00776b" stroke-width="2.4"/>
+<polygon points="1540,792 1535,804 1545,804" fill="#00776b"/>
+<polygon points="636,792 631,804 641,804" fill="#00776b"/>
+<rect x="898" y="805" width="375" height="29" fill="#edf3f8" stroke="none" stroke-width="1.6"/>
+<text x="1085" y="826" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#00776b" font-weight="700" text-anchor="middle">Slot bytes, job metadata and context ID</text>
+<rect x="42" y="491" width="250" height="194" fill="#fff" stroke="#122e47" stroke-width="2"/>
+<rect x="42" y="491" width="250" height="45" fill="#122e47" stroke="none" stroke-width="1.6"/>
+<text x="57" y="521" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">System controls</text>
+<text x="57" y="569" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">clk   •   rst_n   •   ena</text>
+<text x="57" y="598" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Single clock domain</text>
+<text x="57" y="627" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Disable releases OEs</text>
+<text x="57" y="656" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">Reset invalidates code</text>
+<text x="42" y="723" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#4e6479" font-weight="400" text-anchor="start">Applies to all blocks.</text>
+<text x="42" y="751" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#4e6479" font-weight="400" text-anchor="start">66 MHz design target</text>
+<text x="42" y="779" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#4e6479" font-weight="400" text-anchor="start">Unverified physical timing</text>
+<rect x="42" y="878" width="250" height="197" fill="#fff" stroke="#a34e12" stroke-width="2"/>
+<rect x="42" y="878" width="250" height="45" fill="#a34e12" stroke="none" stroke-width="1.6"/>
+<text x="57" y="908" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">Input sampling</text>
+<text x="57" y="956" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">ui_in[7:3]   •   5 pins</text>
+<text x="57" y="985" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">uio_in[7:0]   •   8 pins</text>
+<text x="57" y="1014" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">sync_a → sync_b</text>
+<text x="57" y="1043" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">DATA, SIDE, SENSE, GO</text>
+<polyline points="292,927 380,927" fill="none" stroke="#a34e12" stroke-width="2.4"/>
+<polygon points="380,927 368,932 368,932" fill="#a34e12"/>
+<text x="378" y="877" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#a34e12" font-weight="700" text-anchor="start">SYNCHRONIZED INPUTS</text>
+<rect x="380" y="899" width="1460" height="53" fill="#fff" stroke="#a34e12" stroke-width="1.6"/>
+<text x="1110" y="932" font-family="Segoe UI, Arial, sans-serif" font-size="20" fill="#a34e12" font-weight="700" text-anchor="middle">Role selection     /     IR + ACC + timing profile to each FSM     /     busy, error and RX result to the selected context</text>
+<polyline points="1770,792 1770,899" fill="none" stroke="#a34e12" stroke-width="2.4"/>
+<polygon points="1770,899 1775,887 1765,887" fill="#a34e12"/>
+<polygon points="1770,792 1765,804 1775,804" fill="#a34e12"/>
+<rect x="380" y="985" width="272" height="186" fill="#fff" stroke="#00776b" stroke-width="2"/>
+<rect x="380" y="985" width="272" height="45" fill="#00776b" stroke="none" stroke-width="1.6"/>
+<text x="395" y="1015" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">Lane 0  /  engines[0]</text>
+<text x="395" y="1063" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">apex_wave  •  timing</text>
+<text x="395" y="1092" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">16-bit timer and shift</text>
+<text x="395" y="1121" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">WAIT, serial, pulse</text>
+<text x="395" y="1150" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">drive[1:0] + oe[1:0]</text>
+<polyline points="516,952 516,985" fill="none" stroke="#a34e12" stroke-width="2.4"/>
+<polygon points="516,985 521,973 511,973" fill="#a34e12"/>
+<polygon points="516,952 511,964 521,964" fill="#a34e12"/>
+<polyline points="516,1171 516,1212" fill="none" stroke="#00776b" stroke-width="2.4"/>
+<polygon points="516,1212 521,1200 511,1200" fill="#00776b"/>
+<rect x="677" y="985" width="272" height="186" fill="#fff" stroke="#00776b" stroke-width="2"/>
+<rect x="677" y="985" width="272" height="45" fill="#00776b" stroke="none" stroke-width="1.6"/>
+<text x="692" y="1015" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">Lane 1  /  engines[1]</text>
+<text x="692" y="1063" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">apex_wave  •  timing</text>
+<text x="692" y="1092" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">16-bit timer and shift</text>
+<text x="692" y="1121" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">WAIT, serial, pulse</text>
+<text x="692" y="1150" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">drive[1:0] + oe[1:0]</text>
+<polyline points="813,952 813,985" fill="none" stroke="#a34e12" stroke-width="2.4"/>
+<polygon points="813,985 818,973 808,973" fill="#a34e12"/>
+<polygon points="813,952 808,964 818,964" fill="#a34e12"/>
+<polyline points="813,1171 813,1212" fill="none" stroke="#00776b" stroke-width="2.4"/>
+<polygon points="813,1212 818,1200 808,1200" fill="#00776b"/>
+<rect x="974" y="985" width="272" height="186" fill="#fff" stroke="#00776b" stroke-width="2"/>
+<rect x="974" y="985" width="272" height="45" fill="#00776b" stroke="none" stroke-width="1.6"/>
+<text x="989" y="1015" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">Lane 2  /  engines[2]</text>
+<text x="989" y="1063" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">apex_wave  •  timing</text>
+<text x="989" y="1092" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">16-bit timer and shift</text>
+<text x="989" y="1121" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">WAIT, serial, pulse</text>
+<text x="989" y="1150" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">drive[1:0] + oe[1:0]</text>
+<polyline points="1110,952 1110,985" fill="none" stroke="#a34e12" stroke-width="2.4"/>
+<polygon points="1110,985 1115,973 1105,973" fill="#a34e12"/>
+<polygon points="1110,952 1105,964 1115,964" fill="#a34e12"/>
+<polyline points="1110,1171 1110,1212" fill="none" stroke="#00776b" stroke-width="2.4"/>
+<polygon points="1110,1212 1115,1200 1105,1200" fill="#00776b"/>
+<rect x="1271" y="985" width="272" height="186" fill="#fff" stroke="#00776b" stroke-width="2"/>
+<rect x="1271" y="985" width="272" height="45" fill="#00776b" stroke="none" stroke-width="1.6"/>
+<text x="1286" y="1015" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">Lane 3  /  engines[3]</text>
+<text x="1286" y="1063" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">apex_wave  •  timing</text>
+<text x="1286" y="1092" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">16-bit timer and shift</text>
+<text x="1286" y="1121" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">WAIT, serial, pulse</text>
+<text x="1286" y="1150" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">drive[1:0] + oe[1:0]</text>
+<polyline points="1407,952 1407,985" fill="none" stroke="#a34e12" stroke-width="2.4"/>
+<polygon points="1407,985 1412,973 1402,973" fill="#a34e12"/>
+<polygon points="1407,952 1402,964 1412,964" fill="#a34e12"/>
+<polyline points="1407,1171 1407,1212" fill="none" stroke="#00776b" stroke-width="2.4"/>
+<polygon points="1407,1212 1412,1200 1402,1200" fill="#00776b"/>
+<rect x="1568" y="985" width="272" height="186" fill="#fff" stroke="#6a4499" stroke-width="2"/>
+<rect x="1568" y="985" width="272" height="45" fill="#6a4499" stroke="none" stroke-width="1.6"/>
+<text x="1583" y="1015" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">Scalar  /  engines[4]</text>
+<text x="1583" y="1063" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">apex_wave  •  timing</text>
+<text x="1583" y="1092" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">16-bit timer and shift</text>
+<text x="1583" y="1121" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">WAIT, serial, pulse</text>
+<text x="1583" y="1150" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">drive[1:0] + oe[1:0]</text>
+<polyline points="1704,952 1704,985" fill="none" stroke="#a34e12" stroke-width="2.4"/>
+<polygon points="1704,985 1709,973 1699,973" fill="#a34e12"/>
+<polygon points="1704,952 1699,964 1709,964" fill="#a34e12"/>
+<polyline points="1704,1171 1704,1212" fill="none" stroke="#00776b" stroke-width="2.4"/>
+<polygon points="1704,1212 1709,1200 1699,1200" fill="#00776b"/>
+<rect x="380" y="1212" width="1460" height="79" fill="#fff" stroke="#00776b" stroke-width="2"/>
+<text x="1110" y="1244" font-family="Segoe UI, Arial, sans-serif" font-size="21" fill="#00776b" font-weight="700" text-anchor="middle">Registered GPIO routing    ·    one output owner per pin    ·    per-context CS    ·    timed MONITOR    ·    optional IRQ</text>
+<text x="1110" y="1275" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="middle">gpio [14:0]    /    gpio_oe [7:0]    /    top level forces zero when disabled or reset</text>
+<polyline points="875,725 810,725 810,850 361,850 361,1252 380,1252" fill="none" stroke="#195da1" stroke-width="2.4"/>
+<polygon points="380,1252 368,1257 368,1257" fill="#195da1"/>
+<rect x="350" y="918" width="23" height="18" fill="#edf3f8" stroke="none" stroke-width="1.6"/>
+<polyline points="345,927 380,927" fill="none" stroke="#a34e12" stroke-width="2.4"/>
+<polygon points="380,927 368,932 368,932" fill="#a34e12"/>
+<text x="42" y="1146" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#4e6479" font-weight="700" text-anchor="start">NET KEY</text>
+<polyline points="43,1185 84,1185" fill="none" stroke="#195da1" stroke-width="2.4"/>
+<polygon points="84,1185 72,1190 72,1190" fill="#195da1"/>
+<text x="93" y="1191" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#122e47" font-weight="400" text-anchor="start">Host and control</text>
+<polyline points="43,1218 84,1218" fill="none" stroke="#6a4499" stroke-width="2.4"/>
+<polygon points="84,1218 72,1223 72,1223" fill="#6a4499"/>
+<text x="93" y="1224" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#122e47" font-weight="400" text-anchor="start">Fetch and issue</text>
+<polyline points="43,1251 84,1251" fill="none" stroke="#00776b" stroke-width="2.4"/>
+<polygon points="84,1251 72,1256 72,1256" fill="#00776b"/>
+<text x="93" y="1257" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#122e47" font-weight="400" text-anchor="start">Payload and drive</text>
+<polyline points="43,1284 84,1284" fill="none" stroke="#a34e12" stroke-width="2.4"/>
+<polygon points="84,1284 72,1289 72,1289" fill="#a34e12"/>
+<text x="93" y="1290" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#122e47" font-weight="400" text-anchor="start">Samples and timing</text>
+<polyline points="710,1291 710,1363" fill="none" stroke="#00776b" stroke-width="2.4"/>
+<polygon points="710,1363 715,1351 705,1351" fill="#00776b"/>
+<polyline points="1444,1291 1444,1363" fill="none" stroke="#00776b" stroke-width="2.4"/>
+<polygon points="1444,1363 1449,1351 1439,1351" fill="#00776b"/>
+<rect x="380" y="1363" width="660" height="99" fill="#fff" stroke="#00776b" stroke-width="2"/>
+<rect x="380" y="1363" width="660" height="45" fill="#00776b" stroke="none" stroke-width="1.6"/>
+<text x="395" y="1393" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">G0–G7    /    8 bidirectional pads</text>
+<text x="395" y="1441" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">uio_out[7:0]  +  uio_oe[7:0]    •    feedback via uio_in[7:0]</text>
+<rect x="1116" y="1363" width="724" height="99" fill="#fff" stroke="#00776b" stroke-width="2"/>
+<rect x="1116" y="1363" width="724" height="45" fill="#00776b" stroke="none" stroke-width="1.6"/>
+<text x="1131" y="1393" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#fff" font-weight="700" text-anchor="start">G8–G14    /    7 output-only pads</text>
+<text x="1131" y="1441" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">uo_out[7:1]    •    uo_out[0] reserved for the host SPI response</text>
+<text x="42" y="1385" font-family="Segoe UI, Arial, sans-serif" font-size="20" fill="#a34e12" font-weight="700" text-anchor="start">G15–G19   /   5 inputs</text>
+<text x="42" y="1423" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#122e47" font-weight="400" text-anchor="start">ui_in[7:3] → input sampling</text>
+<polyline points="42,1483 1873,1483" fill="none" stroke="#122e47" stroke-width="1"/>
+<text x="42" y="1511" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#4e6479" font-weight="400" text-anchor="start">V3.0   •   LOGICAL RTL    /    Two-way arrows combine request and return signals. Block boundaries show function within the named RTL module.</text>
+<text x="1873" y="1511" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#122e47" font-weight="700" text-anchor="end">SHEET  1 / 1</text>
+</svg>

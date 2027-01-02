@@ -1,6 +1,6 @@
 # Instruction set and execution choices
 
-See the [bridge proposal](architecture.md) for packet and pin ownership. The V2 attachment describes a draft ISA. No instruction has been implemented or validated in RTL. This record separates that draft from the proposed changes.
+Historical V2 comparison. Use the [V3.0 ISA](../version%203.0/ISA.md), [assembler](../tools/apex_asm.py) and [Icarus record](../reports/verification.md) for the implemented instruction set. The [bridge proposal](architecture.md) describes the earlier design.
 
 ## RP2350 PIO versus APEX
 

@@ -1,19 +1,27 @@
-# Tests
+# Self-checking Icarus tests
 
-The V3.0 loader bench is `tb_apex_loader`. The [source list](loader.f) uses paths relative to the repository root. It includes the SPI receiver, program store, integration wrapper and pin-level testbench.
-
-The bench checks the reference CRC, reply contents and padding, short and overlong frames, pending reply preservation, rejected writes, instruction byte order, continuous fetch during upload, activation while busy, the final address, reset mid-frame and disable. It includes a timeout. Require the final PASS message and no FAIL message. This bench uses Verilog `$finish`, so the process exit code alone cannot establish a pass.
-
-For a later authorized run, use the following PowerShell commands from the repository root. No setup script runs automatically.
+From the repository root use Python 3 and Icarus with both iverilog and vvp installed.
 
 ```powershell
-$simBin = 'C:\iverilog\bin'
-New-Item -ItemType Directory -Force -Path build | Out-Null
-& (Join-Path $simBin 'iverilog.exe') -g2005 -Wall -s tb_apex_loader -o build/apex_loader.vvp -f test/loader.f
-if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
-$result = & (Join-Path $simBin 'vvp.exe') build/apex_loader.vvp
-$result
-if ($LASTEXITCODE -ne 0 -or !($result -match '^PASS:') -or ($result -match 'FAIL')) { throw 'Loader simulation did not pass' }
+$env:IVERILOG_BIN = 'C:\iverilog\bin'
+python tools/regress.py
 ```
 
-See the [verification record](../reports/loader.md) for actual attempts. These commands describe the updated source list and have not yet been run.
+The environment setting is optional for that Windows installation or if the tools are already on PATH. The [runner](../tools/regress.py) changes PATH and TEMP only for its child processes on Windows. It creates build/, assembles test images, checks encodings and invalid source, then compiles and runs the following tops.
+
+| Top | Source list | What it checks |
+|---|---|---|
+| [tb_apex_loader](tb_apex_loader.v) | [loader.f](loader.f), bench included | SPI, bad frames, readback, protection during execution, activation, reset and disable |
+| [tb_apex_system](tb_apex_system.v) | [rtl.f](rtl.f) plus bench | Slot policies, live upload, ALU, UART, SPI, events, GPIO, monitor, forwarding and faults |
+| [tb_parallel](tb_parallel.v) | rtl.f plus bench | Four overlapping jobs on five contexts, pin decoding, clock stretch, NACK and scalar data |
+| [tb_protocols](tb_protocols.v) | rtl.f plus bench | DShot, shared strobe, SPI modes, handshake, ALU, traps and isolation on slot reuse |
+
+The [host helper](system_host.vh) uses [SPI pin tasks](spi_host.vh). The [issue trace](coverage.vh) checks operation coverage. The runner rejects nonzero exits, missing PASS markers, FAIL messages and unobserved forms. Each bench has a timeout. VVP can return success even after Verilog $finish reports a failed check. Inspect messages when running a bench manually.
+
+To record the device pins and job masks after a successful build on Windows, use the following command.
+
+```powershell
+& 'C:\iverilog\bin\vvp.exe' build/tb_parallel.vvp +vcd
+```
+
+Open `build/parallel.vcd` or see the [plot](../reports/parallel.svg). Logs are in build/*.log. The [record](../reports/verification.md) gives exact commands, versions and results.

@@ -130,6 +130,21 @@ module tb_protocols;
         submit(0,17,1,1,0,0,1);
         result(0,17,1,1,0,1,0);
         release_slot(0,17);
+        // Lane 1 leaves group A before SYNC. Its new job B must never
+        // satisfy lane 0's outstanding rendezvous in group A.
+        setup(0,4,8,12,31,66,0,1);
+        setup(1,6,9,31,31,66,0,1);
+        submit(14,18,2,3,1,{16'hd2a3,112'd0},1);
+        result(0,18,5,2,0,0,0);
+        setup(1,4,9,31,31,66,0,1);
+        submit(1,19,1,2,0,{8'h57,120'd0},1);
+        result(1,19,1,2,0,1,{8'h57,120'd0});
+        result(0,18,5,2,0,0,0);
+        send(2,20,16'h0f0c,1,0,0,{8'ha5,120'd0},1);
+        result(0,18,7,2,1,2,{16'hd2a3,112'd0});
+        release_slot(0,18);
+        release_slot(1,19);
+        $display("PASS SYNC isolation across slot and lane reuse");
         $display("PASS: protocols %0d SPI transactions including handshake, ALU and traps",checks);
         $finish;
     end

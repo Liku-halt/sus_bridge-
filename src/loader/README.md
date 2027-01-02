@@ -8,4 +8,4 @@ The [wire contract](../../version%203.0/SPI.md) covers Mode 0 timing, CRC, readb
 
 The host starts a new image with a WRITE at 0x1100, appends consecutive chunks and checks each reply using FETCH. Verify the staged bytes before ACTIVATE. If an old job is still running, the execution controller must keep quiescent low. On BUSY the image stays staged. A successful switch invalidates the old fetch and pulses restart. On reset or disable both images become invalid.
 
-The application packet router, instruction arbiter and execution controller are outside this loader. The current endpoint rejects their reserved commands. The memory design is provisional until simulation and mapped-area measurements are available.
+The standalone loader rejects core commands. The [system top](../top/tt_um_apex.v) routes them to [apex_core](../scalar/apex_core.v). Both configurations passed the [Icarus tests](../../reports/verification.md). Physical memory mapping remains unmeasured.

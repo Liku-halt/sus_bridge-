@@ -292,7 +292,10 @@ module apex_core(
                              side[g]<8 ? pins[side[g]] : 1'b0,
                              tx[g]<8 ? pins[tx[g]] : 1'b0};
         wire [4:0] members = participants[slot[g]];
-        assign together[g] = barrier[g] && (barrier & members)==members;
+        // Until the first retirement every member is still bound to this
+        // slot. A retired member's bit may now belong to an unrelated job.
+        wire intact = !(|(finished[slot[g]] | failed[slot[g]]));
+        assign together[g] = barrier[g] && intact && (barrier & members)==members;
         apex_wave timing(.clk(clk),.reset(reset || !running[g]),
             .issue((wave_issue && id==g) || together[g]),
             .ir(together[g] ? 16'h7a00 : ir),

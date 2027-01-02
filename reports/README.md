@@ -1,3 +1,5 @@
-# Evidence
+# Simulation evidence
 
-Track measured area, timing, simulation and physical verification summaries here with commit IDs. No results yet.
+[Current verification](verification.md) · [Parallel waveform](parallel.svg) · [Earlier loader diagnostics](loader.md)
+
+No final FPGA, mapped area or timing results have been established.
