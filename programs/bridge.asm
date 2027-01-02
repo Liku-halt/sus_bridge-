@@ -49,7 +49,8 @@ trace: LDI 24
 
 .org 48
 # DShot waveform only. Host provides the complete two-byte frame including checksum.
-pulse: GET
+pulse: LOW DATA
+    GET
     NEXT
     PACK
     WAVE PWM16

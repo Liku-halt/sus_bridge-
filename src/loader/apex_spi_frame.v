@@ -1,4 +1,5 @@
 // SPI Mode 0, oversampled only by clk. See version 3.0/SPI.md.
+`timescale 1ns/1ps
 `default_nettype none
 module apex_spi_frame (
     input wire clk, rst_n, ena,

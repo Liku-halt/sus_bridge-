@@ -1,4 +1,5 @@
 // Shared logical IMEM with live SPI staging and a safe bank switch.
+`timescale 1ns/1ps
 `default_nettype none
 module apex_program_store (
     input wire clk, rst_n, ena,

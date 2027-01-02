@@ -1,4 +1,5 @@
-task fail;
+`include "test/coverage.vh"
+    task fail;
         input [8*80-1:0] message;
         begin
             $display("FAIL %0s at %0t after %0d checks, rx=%h",message,$time,checks,rx);

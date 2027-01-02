@@ -1,4 +1,5 @@
 // SPI program loader and single synchronous fetch port. See version 3.0/SPI.md.
+`timescale 1ns/1ps
 `default_nettype none
 module apex_loader (
     input  wire        clk, rst_n, ena,
