@@ -2,7 +2,7 @@
 
 The example uses **one SPI host, two UART transmitters, one full-duplex device SPI controller, one I²C controller and a scalar Manchester transmitter**. Four SPI packets arm five independent contexts. Each program runs from the same active image. Pin numbers below refer to the logical Tiny Tapeout interface in [tt_um_apex](../src/top/tt_um_apex.v). Physical connector numbers depend on the carrier.
 
-[RTL schematic](SCHEMATIC.svg) · [Waveforms from Icarus](../reports/parallel.svg) · [ISA and configuration bytes](ISA.md) · [SPI framing](SPI.md) · [Recorded checks](../reports/verification.md)
+[RTL schematic](SCHEMATIC.svg) · [Modular RTL](ARCHITECTURE_MODULAR.md) · [Programming Manual](PROGRAMMING_MANUAL.md) · [Waveforms from Icarus](../reports/parallel.svg) · [ISA and configuration bytes](ISA.md) · [SPI framing](SPI.md) · [Recorded checks](../reports/verification.md)
 
 ## All 24 pads
 
@@ -88,4 +88,20 @@ These are alternative configurations. Reprogram only idle contexts. G8, for exam
 | 600 kbit/s | 110 | 41 | 83 |
 | 1200 kbit/s | 55 | 21 | 41 |
 
-The benches measure cycles with a 10 ns simulated clock. Rates above are arithmetic for the 66 MHz target. Validate board loading, clock constraints, rise times, setup/hold margins, byte gaps and device-specific framing on hardware. DShot telemetry, bidirectional DShot, ESC startup and physical interoperability are outside these checks.
+The benches measure cycles with a 10 ns simulated clock. Rates above are arithmetic for the **unverified 66 MHz target**. Validate board loading, clock constraints, rise times, setup/hold margins, byte gaps and device-specific framing on hardware. DShot telemetry, bidirectional DShot, ESC startup and physical interoperability are outside these checks.
+
+---
+
+## Seven Macro-Based Example Programs (`programs/examples/*.asm`)
+
+In addition to the baseline 128-word fixtures (`parallel.asm`, `protocols.asm`, `bridge.asm`), seven macro-library-based examples in [`programs/examples/`](../programs/examples/) demonstrate readable `.port`/`.equ`/`.macro` programming compiled via [`tools/apex_asm.py`](../tools/apex_asm.py) and verified on `tt_um_apex` in [`test/tb_examples.v`](../test/tb_examples.v) using variable-length SPI image uploads (`staged_bytes = 2 * words_count`). Full line-by-line listings live in [PROGRAMMING_MANUAL.md §5](PROGRAMMING_MANUAL.md#5-seven-example-programs--source-expanded-assembly--machine-code) and `build/examples/*.lst`.
+
+| Example | Words | Pins & Protocol Profile | User Source Highlights | Expanded Assembly & Hex Machine Code Excerpt | Simulated Result (`tb_examples`) |
+|---|---:|---|---|---|---|
+| `01_uart_packet_tx.asm` | `8 / 128` | `G8` (`OUT`), `period=573` | `UART_TX_INIT DATA; DELAY 40; UART_TX_PACKET; EVT_SIGNAL_DONE 10; HALT` | `HIGH DATA` (`5100`), `DELAY 40` (`6028`), `GET` (`0003`), `WAVE UART` (`7000`), `NEXT` (`0005`), `MORE 2` (`4302`), `SIGNAL 10` (`800A`), `HALT` (`0000`) | UART `55 A3 7E` on `G8`, event bit `10` asserted |
+| `02_spi_full_duplex.asm` | `11 / 128` | `G10` MOSI, `G11` SCK, `G16` MISO, `G2` CS (`BIDIR`), `period=32` | `SPI_IDLE_CPOL0; SPI_XFER_PACKET 0, 16; HALT` | `LOW SIDE` (`5010`), `CSLOW` (`000A`), `DELAY 16` (`6010`), `GET` (`0003`), `WAVE SPI0` (`7100`), `PUT` (`0004`), `NEXT` (`0005`), `MORE 3` (`4303`), `DELAY 16` (`6010`), `CSHIGH` (`000B`), `HALT` (`0000`) | TX `9643E50A`, RX `CBD15A73`, dynamic `uio_oe[2]` CS assert/release |
+| `03_i2c_sensor_read.asm` | `86 / 128` | `G0` SDA (`BIDIR`), `G1` SCL (`BIDIR`), `half_ticks=330` | `I2C_READ_REG 0x48, 0x0F, 330, i2c_timeout; HALT; I2C_SUBROUTINES ...` | Main `000..034`: `I2C_WAIT_BUS_FREE` (`5610 4555 5600 4555`), `I2C_START` (`614A 5300 614A 5310`), `LDI 144; CALL 45` (`1090 462D`), ..., `CALL 35` (`4623`); Subroutines `035..085`: `i2c_stop` (`5300..0002`), `i2c_write_byte` (`B008 000C..0002`), `i2c_read_byte` (`1000 B008..0002`), `i2c_clock` (`614A..0002`), `FAIL 0x21`/`0x22` (`D021`/`D022`) | Sensor `0x48` reg `0x0F` -> `CA FE` with 600-clk SCL stretch; NACK -> `FAIL 0x21` |
+| `04_dshot_tx.asm` | `6 / 128` | `G8` (`OUT`), `WAVE PAIR` | `DSHOT_TX_PACKET; HALT` | `LOW DATA` (`5000`), `WAVE PAIR` (`7600`), `NEXT` (`0005`), `NEXT` (`0005`), `MORE 1` (`4301`), `HALT` (`0000`) | Verified DShot150 (`440/165/330`, `0x0606`) & DShot600 (`110/41/83`, `0xA53C`) |
+| `05_manchester_tx.asm` | `5 / 128` | `G12` (`OUT`), `period=132` | `MANCH_TX_PACKET; HALT` | `GET` (`0003`), `WAVE MANCHESTER` (`7500`), `NEXT` (`0005`), `MORE 0` (`4300`), `HALT` (`0000`) | 16-byte payload `1234...BA98` decoded on `G12` |
+| `06_parallel_four_lanes_scalar.asm` | `128 / 128` | L0 `G8`, L1 `G9`, L2 `G10/11/16/2`, L3 `G0/1`, Scalar `G12`, `GO` `G19` | `UART_TX_INIT`/`PACKET`, `SPI_XFER_PACKET`, `PACK_U32_SCRATCH`, `MANCH_TX_PACKET`, `I2C_READ_REG` + `I2C_SUBROUTINES` | `000..007` UART (`5100 5630 4503 0003 7000 0005 4303 0000`), `008..020` SPI (`5010 5630..000B 0000`), `024..039` Scalar (`5630 451A 0003 0005 0009..3100 0006..0000`), `040..127` I²C + subroutines | `overlap=2231/2067` all running / all timed busy, `SCRATCH0=78563412`, all 4 slots `OK` |
+| `07_peripheral_forwarding.asm` | `24 / 128` | Scalar `G15` (`IN`, `period=40`), L0 `G8` (`OUT`, `period=40`) | `UART_RX_BYTE rx_fail; ADD 1; PUT; NEXT; MORE; PKT_FORWARD 1` -> L0 `UART_TX_PACKET; EVT_SIGNAL_DONE 10` | `000..007`: `WAVE RX` (`7300`), `JERR 7` (`4507`), `ADD 1` (`2001`), `PUT` (`0004`), `NEXT` (`0005`), `MORE 0` (`4300`), `FORWARD 1` (`A001`), `FAIL 49` (`D031`); `016..023`: `5100 6028 0003 7000 0005 4312 800A 0000` | RX `52 A0` on `G15` -> `+1` -> TX `53 A1` on `G8`, event `10` set; RX timeout -> `FAIL 0x31` |

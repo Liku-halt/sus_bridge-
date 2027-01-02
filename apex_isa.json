@@ -1,0 +1,718 @@
+{
+  "schema_version": 1,
+  "isa_revision": 2,
+  "config": {
+    "imem_words": 128,
+    "imem_bytes": 256,
+    "imem_banks": 2,
+    "pc_bits": 7,
+    "inst_bits": 16,
+    "addr_bits": 16,
+    "lane_count": 4,
+    "scalar_id": 4,
+    "ctx_count": 5,
+    "ctx_bits": 3,
+    "slot_count": 4,
+    "slot_bits": 2,
+    "slot_bytes": 16,
+    "slot_bits_wide": 128,
+    "scratch_count": 4,
+    "event_count": 16,
+    "gpio_total": 20,
+    "gpio_bidir_start": 0,
+    "gpio_bidir_end": 7,
+    "gpio_bidir_count": 8,
+    "gpio_out_start": 8,
+    "gpio_out_end": 14,
+    "gpio_out_count": 7,
+    "gpio_in_start": 15,
+    "gpio_in_end": 19,
+    "gpio_in_count": 5,
+    "gpio_none": 31,
+    "out_pin_count": 15,
+    "spi_body_bytes": 24,
+    "spi_body_bits": 192,
+    "crc_init": 65535,
+    "crc_poly": 4129,
+    "spi_min_bits": 80,
+    "spi_max_bits": 208,
+    "min_spi_period": 8,
+    "mon_src_max": 26,
+    "abort_magic": 165,
+    "fault_codes": {
+      "OOB": 252,
+      "ILLEGAL": 253,
+      "ABORT": 254
+    }
+  },
+  "opcodes": {
+    "SYS": 0,
+    "LDI": 1,
+    "ALU": 2,
+    "MEM": 3,
+    "BR": 4,
+    "PIN": 5,
+    "DELAY": 6,
+    "WAVE": 7,
+    "EVT": 8,
+    "MONITOR": 9,
+    "FORWARD": 10,
+    "COUNT": 11,
+    "LOOP": 12,
+    "FAIL": 13
+  },
+  "instructions": [
+    {
+      "mnemonic": "HALT",
+      "op": 0,
+      "func12": 0,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0000000000000000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "NOP",
+      "op": 0,
+      "func12": 1,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0000000000000001",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "RET",
+      "op": 0,
+      "func12": 2,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0000000000000010",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "GET",
+      "op": 0,
+      "func12": 3,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0000000000000011",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "PUT",
+      "op": 0,
+      "func12": 4,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0000000000000100",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "NEXT",
+      "op": 0,
+      "func12": 5,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0000000000000101",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "REWIND",
+      "op": 0,
+      "func12": 6,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0000000000000110",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "ID",
+      "op": 0,
+      "func12": 7,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0000000000000111",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "LEN",
+      "op": 0,
+      "func12": 8,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0000000000001000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "PACK",
+      "op": 0,
+      "func12": 9,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0000000000001001",
+      "scalar_only": true
+    },
+    {
+      "mnemonic": "CSLOW",
+      "op": 0,
+      "func12": 10,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0000000000001010",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "CSHIGH",
+      "op": 0,
+      "func12": 11,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0000000000001011",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "ODBIT",
+      "op": 0,
+      "func12": 12,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0000000000001100",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "INBIT",
+      "op": 0,
+      "func12": 13,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0000000000001101",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "LDI",
+      "op": 1,
+      "sub": null,
+      "operands": ["imm12"],
+      "operand_ranges": {"imm12": [0, 4095]},
+      "encoding_mask": "0001iiiiiiiiiiii",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "ADD",
+      "op": 2,
+      "sub": 0,
+      "operands": ["imm8"],
+      "operand_ranges": {"imm8": [0, 255]},
+      "encoding_mask": "00100000iiiiiiii",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "SUB",
+      "op": 2,
+      "sub": 1,
+      "operands": ["imm8"],
+      "operand_ranges": {"imm8": [0, 255]},
+      "encoding_mask": "00100001iiiiiiii",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "AND",
+      "op": 2,
+      "sub": 2,
+      "operands": ["imm8"],
+      "operand_ranges": {"imm8": [0, 255]},
+      "encoding_mask": "00100010iiiiiiii",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "OR",
+      "op": 2,
+      "sub": 3,
+      "operands": ["imm8"],
+      "operand_ranges": {"imm8": [0, 255]},
+      "encoding_mask": "00100011iiiiiiii",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "XOR",
+      "op": 2,
+      "sub": 4,
+      "operands": ["imm8"],
+      "operand_ranges": {"imm8": [0, 255]},
+      "encoding_mask": "00100100iiiiiiii",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "SHL",
+      "op": 2,
+      "sub": 5,
+      "operands": ["shamt"],
+      "operand_ranges": {"shamt": [0, 31]},
+      "encoding_mask": "00100101000sssss",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "SHR",
+      "op": 2,
+      "sub": 6,
+      "operands": ["shamt"],
+      "operand_ranges": {"shamt": [0, 31]},
+      "encoding_mask": "00100110000sssss",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "EQ",
+      "op": 2,
+      "sub": 7,
+      "operands": ["imm8"],
+      "operand_ranges": {"imm8": [0, 255]},
+      "encoding_mask": "00100111iiiiiiii",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "LD",
+      "op": 3,
+      "sub": 0,
+      "operands": ["reg"],
+      "operand_ranges": {"reg": [0, 9]},
+      "encoding_mask": "00110000rrrrrrrr",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "ST",
+      "op": 3,
+      "sub": 1,
+      "operands": ["reg"],
+      "operand_ranges": {"reg": [0, 3]},
+      "encoding_mask": "00110001rrrrrrrr",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "JMP",
+      "op": 4,
+      "sub": 0,
+      "operands": ["target"],
+      "operand_ranges": {"target": [0, 127]},
+      "encoding_mask": "010000000aaaaaaa",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "JZ",
+      "op": 4,
+      "sub": 1,
+      "operands": ["target"],
+      "operand_ranges": {"target": [0, 127]},
+      "encoding_mask": "010000010aaaaaaa",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "JNZ",
+      "op": 4,
+      "sub": 2,
+      "operands": ["target"],
+      "operand_ranges": {"target": [0, 127]},
+      "encoding_mask": "010000100aaaaaaa",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "MORE",
+      "op": 4,
+      "sub": 3,
+      "operands": ["target"],
+      "operand_ranges": {"target": [0, 127]},
+      "encoding_mask": "010000110aaaaaaa",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "END",
+      "op": 4,
+      "sub": 4,
+      "operands": ["target"],
+      "operand_ranges": {"target": [0, 127]},
+      "encoding_mask": "010001000aaaaaaa",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "JERR",
+      "op": 4,
+      "sub": 5,
+      "operands": ["target"],
+      "operand_ranges": {"target": [0, 127]},
+      "encoding_mask": "010001010aaaaaaa",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "CALL",
+      "op": 4,
+      "sub": 6,
+      "operands": ["target"],
+      "operand_ranges": {"target": [0, 127]},
+      "encoding_mask": "010001100aaaaaaa",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "LOW",
+      "op": 5,
+      "sub": 0,
+      "operands": ["role"],
+      "operand_ranges": {"role": [0, 1]},
+      "encoding_mask": "0101000000rr0000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "HIGH",
+      "op": 5,
+      "sub": 1,
+      "operands": ["role"],
+      "operand_ranges": {"role": [0, 1]},
+      "encoding_mask": "0101000100rr0000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "FLOAT",
+      "op": 5,
+      "sub": 2,
+      "operands": ["role"],
+      "operand_ranges": {"role": [0, 1]},
+      "encoding_mask": "0101001000rr0000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "DRAIN",
+      "op": 5,
+      "sub": 3,
+      "operands": ["role"],
+      "operand_ranges": {"role": [0, 1]},
+      "encoding_mask": "0101001100rr0000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "SAMPLE",
+      "op": 5,
+      "sub": 4,
+      "operands": ["role"],
+      "operand_ranges": {"role": [0, 2]},
+      "encoding_mask": "0101010000rr0000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "WAIT0",
+      "op": 5,
+      "sub": 5,
+      "operands": ["role"],
+      "operand_ranges": {"role": [0, 3]},
+      "encoding_mask": "0101010100rr0000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "WAIT1",
+      "op": 5,
+      "sub": 6,
+      "operands": ["role"],
+      "operand_ranges": {"role": [0, 3]},
+      "encoding_mask": "0101011000rr0000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "DELAY",
+      "op": 6,
+      "sub": null,
+      "operands": ["ticks"],
+      "operand_ranges": {"ticks": [1, 4095]},
+      "encoding_mask": "0110tttttttttttt",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "WAVE UART",
+      "op": 7,
+      "sub": 0,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0111000000000000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "WAVE SPI0",
+      "aliases": ["WAVE SPI"],
+      "op": 7,
+      "sub": 1,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0111000100000000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "WAVE PWM8",
+      "op": 7,
+      "sub": 2,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0111001000000000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "WAVE RX",
+      "op": 7,
+      "sub": 3,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0111001100000000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "WAVE PWM16",
+      "op": 7,
+      "sub": 4,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0111010000000000",
+      "scalar_only": true
+    },
+    {
+      "mnemonic": "WAVE MANCHESTER",
+      "op": 7,
+      "sub": 5,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0111010100000000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "WAVE PAIR",
+      "op": 7,
+      "sub": 6,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0111011000000000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "WAVE SPI1",
+      "op": 7,
+      "sub": 7,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0111011100000000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "WAVE SPI2",
+      "op": 7,
+      "sub": 8,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0111100000000000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "WAVE SPI3",
+      "op": 7,
+      "sub": 9,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0111100100000000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "WAVE SYNC",
+      "op": 7,
+      "sub": 10,
+      "operands": [],
+      "operand_ranges": {},
+      "encoding_mask": "0111101000000000",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "SIGNAL",
+      "op": 8,
+      "sub": 0,
+      "operands": ["bit"],
+      "operand_ranges": {"bit": [0, 15]},
+      "encoding_mask": "100000000000bbbb",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "ACK",
+      "op": 8,
+      "sub": 1,
+      "operands": ["bit"],
+      "operand_ranges": {"bit": [0, 15]},
+      "encoding_mask": "100000010000bbbb",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "MONITOR",
+      "op": 9,
+      "sub": null,
+      "operands": ["pin", "src"],
+      "operand_ranges": {"pin": [0, 14], "src": [0, 26]},
+      "encoding_mask": "1001pppp000sssss",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "FORWARD",
+      "op": 10,
+      "sub": 0,
+      "operands": ["mask"],
+      "operand_ranges": {"mask": [1, 15]},
+      "encoding_mask": "101000000000mmmm",
+      "scalar_only": true
+    },
+    {
+      "mnemonic": "COUNT",
+      "op": 11,
+      "sub": 0,
+      "operands": ["count"],
+      "operand_ranges": {"count": [0, 255]},
+      "encoding_mask": "10110000cccccccc",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "LOOP",
+      "op": 12,
+      "sub": 0,
+      "operands": ["target"],
+      "operand_ranges": {"target": [0, 127]},
+      "encoding_mask": "110000000aaaaaaa",
+      "scalar_only": false
+    },
+    {
+      "mnemonic": "FAIL",
+      "op": 13,
+      "sub": 0,
+      "operands": ["code"],
+      "operand_ranges": {"code": [1, 255]},
+      "encoding_mask": "11010000cccccccc",
+      "scalar_only": false
+    }
+  ],
+  "roles": {
+    "DATA": 0,
+    "SIDE": 1,
+    "SENSE": 2,
+    "GO": 3
+  },
+  "registers": {
+    "SCRATCH0": 0,
+    "SCRATCH1": 1,
+    "SCRATCH2": 2,
+    "SCRATCH3": 3,
+    "BUSY": 4,
+    "EVENTS": 5,
+    "ERROR": 6,
+    "CURSOR": 7,
+    "SENSE": 8,
+    "TAG": 9
+  },
+  "host_commands": {
+    "FETCH": 0,
+    "READ": 1,
+    "WRITE": 2,
+    "SUBMIT": 3,
+    "RELEASE": 4,
+    "ACTIVATE": 5,
+    "SNAPSHOT": 6
+  },
+  "status_codes": {
+    "NOT_READY": 0,
+    "OK": 1,
+    "BAD_FRAME": 2,
+    "BAD_COMMAND": 3,
+    "BAD_RANGE": 4,
+    "BUSY": 5,
+    "INCOMPLETE": 6,
+    "JOB_FAULT": 7
+  },
+  "memory_map": {
+    "regions": {
+      "GLOBAL": 0,
+      "IMEM": 1,
+      "SUBMIT": 2,
+      "CTX": 3,
+      "RESERVED4": 4,
+      "SLOT": 5,
+      "RESERVED6": 6
+    },
+    "imem_regions": {
+      "ACTIVE": 16,
+      "STAGE": 17
+    },
+    "global_addresses": {
+      "SNAPSHOT": 3840,
+      "IRQ_CFG": 3844,
+      "EVT_CLR": 3848,
+      "ABORT": 3852,
+      "SCRATCH_BASE": 3856,
+      "SCRATCH0": 3856,
+      "SCRATCH1": 3860,
+      "SCRATCH2": 3864,
+      "SCRATCH3": 3868
+    },
+    "submit_destinations": {
+      "LANE0": 0,
+      "LANE1": 1,
+      "LANE2": 2,
+      "LANE3": 3,
+      "GROUP": 14,
+      "SCALAR": 15
+    },
+    "submit_flags": {
+      "BROADCAST": 0,
+      "STRIPE": 1
+    },
+    "context_offsets": {
+      "PROFILE": {"offset": 0, "length": 12},
+      "STATE": {"offset": 4, "length": 8},
+      "PINS_EXT": {"offset": 12, "length": 2}
+    },
+    "slot_access": {
+      "base": 20480,
+      "stride": 256,
+      "count": 4,
+      "read_length": 16,
+      "release_length": 0
+    },
+    "lengths": {
+      "PROFILE": 12,
+      "STATE": 8,
+      "PINS_EXT": 2,
+      "SLOT_READ": 16,
+      "SLOT_RELEASE": 0,
+      "SNAPSHOT": 16,
+      "IRQ_CFG": 3,
+      "EVT_CLR": 2,
+      "ABORT": 1,
+      "SCRATCH": 4,
+      "ACTIVATE": 2
+    }
+  },
+  "profile_layout": {
+    "cfg_bits": 96,
+    "fields": {
+      "data_pin": {"msb": 92, "lsb": 88, "byte": 0},
+      "side_pin": {"msb": 84, "lsb": 80, "byte": 1},
+      "sense_pin": {"msb": 76, "lsb": 72, "byte": 2},
+      "entry_pc": {"msb": 71, "lsb": 64, "byte": 3},
+      "period": {"low_byte": 4, "high_byte": 5, "low_slice": [63, 56], "high_slice": [55, 48]},
+      "high0": {"low_byte": 6, "high_byte": 7, "low_slice": [47, 40], "high_slice": [39, 32]},
+      "high1": {"low_byte": 8, "high_byte": 9, "low_slice": [31, 24], "high_slice": [23, 16]},
+      "timeout": {"low_byte": 10, "high_byte": 11, "low_slice": [15, 8], "high_slice": [7, 0]}
+    },
+    "state_flags": {
+      "RUNNING": 0,
+      "TIMED": 1,
+      "ERROR": 2
+    },
+    "event_bits": {
+      "DONE": 0,
+      "FAULT": 5,
+      "SW": 10
+    },
+    "monitor_sources": {
+      "RUN": 0,
+      "TIMED": 5,
+      "IRQ": 10,
+      "EVT": 11
+    }
+  }
+}

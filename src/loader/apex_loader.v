@@ -1,20 +1,26 @@
 // SPI program loader and single synchronous fetch port. See version 3.0/SPI.md.
 `timescale 1ns/1ps
 `default_nettype none
+`include "apex_config.vh"
+
 module apex_loader (
-    input  wire        clk, rst_n, ena,
-    input  wire        cs_n, sck, mosi,
-    output wire        miso,
-    input  wire        quiescent,
-    output wire        restart,
-    output wire [6:0]  entry_pc,
-    input  wire        fetch,
-    input  wire [6:0]  pc,
-    output wire        instruction_valid,
-    output wire [15:0] instruction
+    input  wire                        clk,
+    input  wire                        rst_n,
+    input  wire                        ena,
+    input  wire                        cs_n,
+    input  wire                        sck,
+    input  wire                        mosi,
+    output wire                        miso,
+    input  wire                        quiescent,
+    output wire                        restart,
+    output wire [`APEX_PC_BITS-1:0]    entry_pc,
+    input  wire                        fetch,
+    input  wire [`APEX_PC_BITS-1:0]    pc,
+    output wire                        instruction_valid,
+    output wire [`APEX_INST_BITS-1:0]  instruction
 );
     wire ready, request, bad_frame, reply_valid, consume;
-    wire [191:0] body, reply;
+    wire [`APEX_SPI_BODY_BITS-1:0] body, reply;
     wire [4:0] body_bytes;
 
     apex_spi_frame transport (

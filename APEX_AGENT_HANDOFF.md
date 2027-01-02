@@ -1,91 +1,76 @@
 # APEX / SUS Bridge — V3.0 project handoff
 
-**2 January 2027 · ISA revision 2 · Icarus regression passed · Vivado pending**
+**ISA revision 2 · Modular RTL, macro toolchain & full Icarus regression passed · Yosys/Vivado not run (66 MHz / 0.80 mm² unverified)**
 
-APEX connects a host to programmable peripheral interfaces. The host loads assembly, assigns pins and submits tagged packets through one always-live SPI connection. Four lanes can branch on peripheral feedback independently while the scalar handles a wider packet. The implementation is in the repository. **Resume from the passing RTL and tests.** The January 1 design exploration is preserved in the historical appendix.
+APEX connects a host to programmable peripheral interfaces. The host loads assembly, assigns pins and submits tagged packets through one always-live SPI connection. Four lanes can branch on peripheral feedback independently while the scalar handles a wider packet. **Resume from the passing modular RTL, macro toolchain, and regression suite.** The January 1 design exploration is preserved in the historical appendix.
 
-[Architecture schematic](version%203.0/SCHEMATIC.svg) · [ISA](version%203.0/ISA.md) · [SPI](version%203.0/SPI.md) · [Protocol wiring and packet bytes](version%203.0/PROTOCOLS.md) · [Waveforms](reports/parallel.svg) · [Verification record](reports/verification.md) · [Decisions](version%203.0/DECISIONS.md)
+[Modular Architecture](version%203.0/ARCHITECTURE_MODULAR.md) · [RTL Schematic](version%203.0/SCHEMATIC.svg) · [ISA](version%203.0/ISA.md) · [Programming Manual](version%203.0/PROGRAMMING_MANUAL.md) · [SPI](version%203.0/SPI.md) · [Protocol Wiring](version%203.0/PROTOCOLS.md) · [Waveforms](reports/parallel.svg) · [Verification Record](reports/verification.md) · [Decisions](version%203.0/DECISIONS.md)
 
-## Progress from this chat
+## Implemented V3.0 Milestone Summary
 
-The working branch at handoff was `docs/version-3-architecture`. Commit `e8d1305` contains the tested RTL, the SYNC fix and the diagrams. The verification record refers to the same source as `d2386fc` plus the changes subsequently included in `e8d1305`. The handoff update follows that commit.
+Working branch: `docs/version-3-architecture` (base commit `971265f` + V3.0 modularization, centralized ISA, macro assembler, protocol libraries, 7 examples, unit/directed benches, and documentation closure).
 
-- [x] Finalize V3.0 pin sharing, program upload, single fetch/decode, independent branching, local timing, packet ownership, monitoring and optional IRQ.
-- [x] Implement the revision 2 ISA in RTL and the Python assembler. All 58 operation forms appeared at issue in Icarus. The assembler checks include 16 known encodings and 15 rejected inputs.
-- [x] Integrate the five design files listed in [test/rtl.f](test/rtl.f) under [tt_um_apex](src/top/tt_um_apex.v). The standalone loader wrapper is only for its separate bench.
-- [x] Run all four self-checking Icarus benches. Check live upload, allocation, timing, return data, errors, reset and lane reuse.
-- [x] Demonstrate simultaneous traffic on four lanes and an independent 16-byte scalar job. Record the schematic, exact signal assignments, packet headers and VCD-derived timing diagram.
-- [x] Record current evidence, remaining risks and the continuation plan here.
-
-**Remaining from the requested chat milestone:** no known unfinished item in the defined revision 2 implementation, Icarus regression or five-context example. The tests cover selected workloads. Instruction issue coverage alone does not prove every result or timing corner. The next verification phase is separate.
+- [x] **Centralized ISA (`apex_isa.json` + `tools/gen_isa.py`):** Single source of truth generating `src/include/apex_{config,isa,registers,memory_map,host_commands}.vh` and `tools/apex_isa_defs.py`, preserving all 58 instruction binary forms (`python tools/gen_isa.py --check` passes).
+- [x] **Modular RTL & Dynamic GPIO Port Drivers:** Decomposed `apex_core.v` into `bus/` (`apex_addr_decode`, `apex_host_bus`), `scalar/` (`apex_fetch_arbiter`, `apex_alu`, `apex_decoder`), `memory/` (`apex_packet_store`, `apex_shared_regs`), `event_controller/` (`apex_event_ctrl`, `apex_monitor`), and `gpio/` (`apex_gpio_alloc`, `apex_gpio_port_driver`, `apex_gpio_router`), integrated alongside `loader/` and 5× `vector/apex_wave` in `test/rtl.f` under `tt_um_apex`. Strict single-writer ownership, packed Verilog-2005 ports, zero added pipeline latency, and dynamic per-cycle `uio_oe[7:0]` direction switching on `G0..G7` while preserving fixed `G8..G14` / `G15..G19` directions and illegal-direction rejections.
+- [x] **Extended Macro Assembler (`tools/apex_asm.py` + `tools/test_asm.py`):** Supports `.macro`/`.endm`, `.include`, `.equ`, `.port` (with direction validation), `@@local` labels, safe AST expressions, forward references, predefined core/port/wave macros, `--list` with IMEM utilization, `1..128`-word check, and static single-level `CALL`/`RET` reachability verification.
+- [x] **Protocol Macro Libraries & 7 Example Programs:** 11 documented `.inc` libraries under `programs/lib/` and 7 examples under `programs/examples/` (`01_uart_packet_tx` .. `07_peripheral_forwarding`), each assembled to `build/examples/*.{hex,bin,lst}` within `<= 128` words and verified functionally on `tt_um_apex`.
+- [x] **Full Icarus Regression (`tools/regress.py`):** Verified under Python `3.12.4` and Icarus Verilog / VVP `0.9.7` (`C:\iverilog\bin`) with zero `-Wall` compile warnings across all 19 `.compile.log` files.
+- [x] **Yosys & Vivado Prohibition Respected:** Neither Yosys nor Vivado was run in this milestone.
 
 ## Current design in one page
 
 ```text
-Host SPI (4 pads) → frame synchronizers, CRC and command routing ↔ held reply
-                          ├─ 2 × 256-byte program banks → 1 active 128 × 16 image
-                          └─ 4 × 16-byte slots, profiles, status and scratch
-                                                ↕
-         five PCs → one round-robin fetch/decode → shared execution and dispatch
-                          ├─ lanes 0–3, 8-bit ACC each, 4 local timing FSMs
-                          └─ scalar 4, 32-bit ACC, 1 local timing FSM
-                                                ↕
-              synchronized inputs + registered pin ownership + MONITOR / IRQ
-                          ↕ 8 bidirectional, 7 output, 5 input
+Host SPI (4 pads) → apex_spi_frame (2-FF sync, CRC-16) ↔ tt_um_apex route/reply mux
+                          ├─ apex_program_store (2 × 256B banks → 128 × 16b active IMEM)
+                          └─ apex_core:
+                               ├─ bus/ (apex_addr_decode, apex_host_bus)
+                               ├─ memory/ (apex_packet_store 4×128b, apex_shared_regs)
+                               ├─ event_controller/ (apex_event_ctrl 16b+IRQ, apex_monitor)
+                               ├─ scalar/ (apex_fetch_arbiter, apex_alu, apex_decoder)
+                               ├─ vector/ (5 × apex_wave local timing FSMs)
+                               └─ gpio/ (apex_gpio_alloc, apex_gpio_port_driver, apex_gpio_router)
+                                    ↕ G0..G7 dynamic uio_oe[7:0], G8..G14 out, G15..G19 in
 ```
 
-- **Execution.** One fetch cycle and one execute cycle share the decoder and arithmetic path. Each context has its own PC, loop counter, return link, cursor and local timing state. A waiting lane stops requesting instructions while other contexts continue. The five FSMs advance on the supplied system clock. One lane means an 8-bit execution context. A serial GPIO carries one logic level at a time.
-- **Host and pads.** SPI mode 0 uses ui_in[0/1/2] for SCK/MOSI/CS_N and uo_out[0] for MISO. Use point-to-point wiring because MISO drives low when deselected. G0–G7 are uio[0–7], G8–G14 are uo_out[1–7], G15–G19 are ui_in[3–7]. There is one shared pool. I²C SDA/SCL and open-drain CS need external pull-ups. Reset or disable releases bidirectional drivers, forces dedicated outputs low and invalidates code.
-- **Programming.** Each request uses eight header bytes, zero to sixteen payload bytes and CRC-16. Retrieve the held response with FETCH. Write consecutive bytes to 0x1100 while jobs run. ACTIVATE at 0x1000 checks image length and entry. It returns BUSY until all running contexts, the pending fetch and the monitor lease are idle. A failed activation preserves staging. No separate programming UART or generated clock.
-- **Routing.** One valid SUBMIT allocates a complete 1–16 byte slot and reserves all selected outputs. Addresses 0x2000 through 0x2300 in steps of 0x100 select individual lanes. 0x2E00 selects a masked broadcast or stripe. 0x2F00 selects the scalar with request mask zero. Configure context x at 0x3x00 and CS/GO at 0x3x0C. Read the result at 0x5000 plus slot × 0x100 with the original tag, check done/fault masks, then RELEASE. Results replace bytes in the same slot. The 128-bit limit is per packet. Larger messages require software fragmentation.
-- **Feedback.** SNAPSHOT at 0x0F00 captures running, timing, events, slots and PCs. Four shared 32-bit scratch words start at 0x0F10. The scalar can read events, branch and acknowledge them. Local FSMs handle bit timing without per-bit interrupts. MONITOR leases one free output for a specified number of clocks. Optional masked IRQ uses another configured output. The example uses G12 for monitoring and G14 for IRQ in a separate run.
-- **Synchronization.** GO makes waiting contexts eligible to issue. WAVE SYNC aligns clocked edges for members of the same job. A regression first reproduced a retired lane releasing its old peers when reused by a new slot. The fix requires the original group to remain intact. Use equal rendezvous counts. An incomplete group may need global ABORT, which also stops unrelated jobs.
+- **Execution & Timing:** Single supplied `clk`; synchronous active-low reset (`!rst_n || !ena`); zero generated clocks. One 1-cycle fetch + 1-cycle execute path serves 4× 8-bit lanes (`0..3`) and 1× 32-bit scalar (`4`) round-robin while 5 `apex_wave` FSMs advance independently.
+- **GPIO Direction Contract:** `G0..G7` (`uio[7:0]`) dynamically switch `uio_oe` from decoder ops (`LOW`/`HIGH`/`FLOAT`/`DRAIN`/`ODBIT`/`CSLOW`/`CSHIGH`), `apex_wave` FSMs, `MONITOR`, and `IRQ`. `G8..G14` (`uo_out[7:1]`) retain `idle_value` on clean `HALT` and reject input/open-drain ops. `G15..G19` (`ui_in[7:3]`) are input-only. `ABORT` (`0x0F0C = 0xA5`) clears `gpio`, `gpio_oe`, and `idle_value` synchronously.
 
-## Parallel run and evidence
+## Observed Icarus Regression Evidence
 
-[programs/parallel.asm](programs/parallel.asm) and [test/tb_parallel.v](test/tb_parallel.v) hold G19 low while four frames arrive serially. A snapshot reports running 1F, timed 1F and occupied slots 0F. Raising G19 releases five independent contexts. Tags and payload bytes below are hexadecimal. Entry addresses are decimal words.
-
-| Context | Slot / tag | Entry and pins | Observed data |
-|---|---|---|---|
-| L0 UART TX | 0 / 31 | 0, G8, 573 clocks/bit | 41 43 from even positions |
-| L1 UART TX | 0 / 31 | 0, G9, 6875 clocks/bit | 42 44 from odd positions |
-| L2 SPI mode 0 | 1 / 32 | 8, G10 MOSI, G11 SCK, G16 MISO, G2 CS_N | TX 96 43 E5 0A, RX CB D1 5A 73 |
-| L3 I²C | 2 / 33 | 36, G0 SDA, G1 SCL | Read CA FE from address 48, register 0F, with repeated START and clock stretching |
-| Scalar Manchester TX | 3 / 34 | 20, G12, 132 clocks/bit | Packed 12345678 into scratch 0 and transmitted 1234567890ABCDEF01020304FEDCBA98 |
-
-The bench observed **2,221 cycles with all five running** and **2,067 with all five timing machines busy**, including waits. It also checked the subsequent I²C NACK path. The independent scalar used the full 16-byte slot while each lane transferred two or four bytes. Other fixtures test UART RX, SPI modes 0–3, DShot TX pulse counts at four settings, PWM, shared-strobe serial, READY/ACK, events and scalar-to-lane forwarding.
-
-| Icarus bench | Passing result |
-|---|---|
-| tb_apex_loader | 41 reply checks, 204,689 protected fetch cycles and 2 bank switches |
-| tb_apex_system | 112 SPI transactions |
-| tb_parallel | 41 SPI transactions |
-| tb_protocols | 88 SPI transactions including the slot reuse regression |
-
-### Reproduce the checkpoint
-
-Python 3.12.4 and Icarus Verilog / VVP 0.9.7 were used on Windows. From the repository root run the following. The runner isolates the child-process search path and temporary directory, which allowed the installed compiler to run after its earlier 0xC0000005 failures.
-
+Run from repository root:
 ```powershell
 $env:IVERILOG_BIN = 'C:\iverilog\bin'
 python tools/regress.py
-& 'C:\iverilog\bin\vvp.exe' build/tb_parallel.vvp +vcd
 ```
 
-The runner creates the three images and checks PASS/FAIL text as well as return codes. The final command optionally regenerates `build/parallel.vcd`. See [test instructions](test/README.md) and [full run record](reports/verification.md). An earlier exploratory Yosys run used older RTL. It has no bearing on final area or frequency. The current regression needs only Python and Icarus.
+| Suite / Check | Observed Result |
+|---|---|
+| `tools/gen_isa.py --check` | `OK: 6 generated ISA files match apex_isa.json` |
+| `regress.py::check_assembler()` | `PASS: assembler 16 known words, 15 rejections` |
+| `tools/test_asm.py` | `Ran 25 tests in 0.499s` — `PASS: assembler unit/regression suite (25 tests)` |
+| 7 example assemblies | `PASS: assembled all 7 example programs into build/examples/` (`8, 11, 86, 6, 5, 128, 24` words) |
+| 13 RTL unit benches (`test/unit/tb_*.v`) | `PASS: all 13 RTL unit testbenches passed` (`spi_frame` 5, `program_store` 12, `wave` 6, `alu` 16, `decoder` 33, `fetch_arbiter` 6, `addr_decode` 10, `host_bus` 6, `packet_store` 6, `shared_regs` 5, `event_ctrl` 5, `monitor` 3, `gpio` 3) |
+| `tb_apex_loader` (`+coverage`) | `PASS: 41 reply checks, 204689 protected fetch cycles, 2 bank switches` |
+| `tb_apex_system` (`+coverage`) | `PASS: system 112 SPI transactions including RX, faults, WAIT, restart and abort` |
+| `tb_parallel` (`+coverage`) | `PASS: parallel 41 SPI transactions, independent payloads, stretch and NACK` (`overlap: 2221 all running, 2067 all local engines busy`) |
+| `tb_protocols` (`+coverage`) | `PASS: protocols 88 SPI transactions including handshake, ALU and traps` |
+| 58-instruction coverage | `PASS: observed all 58 distinct instruction forms at issue` |
+| `tb_directed_v3` | `PASS: tb_directed_v3 completed (4 sections, 321 host SPI checks)` |
+| `tb_examples` | `PASS: tb_examples all 7 examples verified (105 SPI transactions)` (`01..07` all PASS; parallel overlap `2231/2067`, `SCRATCH0=78563412`) |
 
-## Remaining work after this chat
+All simulations use a behavioral `10 ns` clock in Icarus `0.9.7`. To regenerate `build/parallel.vcd`: `& 'C:\iverilog\bin\vvp.exe' build/tb_parallel.vvp +vcd`.
 
-1. **Vivado verification on the intended system.** Select the FPGA part and board clock, import the five files from test/rtl.f, add the benches as simulation sources, make the assembled images and include paths available, and compare replies and pin traces with the Icarus results. Record the exact tool version, constraints and any differences. No Vivado run has been performed.
-2. **Extend verification before hardware use.** Prioritize a finite I²C stretch timeout with recovery, UART framing errors and back-to-back bytes, randomized overlapping submissions, invalid encodings and interrupted updates. The parallel demo uses timeout zero and a bench watchdog. Review any use of global ABORT. A full autonomous sensor-to-UART route under backpressure is still an extension.
-3. **Check physical feasibility.** Constrain the system clock and I/O, examine synchronizers, resource utilization, memory mapping, timing and reset behavior. The benches use a 10 ns simulation clock. The 66 MHz design target and 0.80 mm² ASIC budget remain unverified. FPGA utilization cannot establish ASIC area. No PLL is instantiated.
-4. **Qualify the protocols on real devices.** Measure line rise times, setup/hold, returned data, continuous traffic and gaps between bytes. The I²C demo is single-controller. DShot covers TX waveform timing with a host-supplied frame. ESC interoperability and telemetry remain open. Treat V3.1 expansion and an optional AXI4-Lite adapter as later work.
+## Unverified Physical Targets & Remaining Work
+
+1. **Physical Synthesis & Timing Closure (Unverified):** **`66 MHz` clock frequency** and **`0.80 mm²` CMOS5L ASIC area** remain **unverified design targets**. Yosys and Vivado were **not** run in this milestone. Run Vivado (for FPGA) and OpenLane/LibreLane on IHP CMOS5L (for ASIC) using `test/rtl.f` (`+incdir+src/include`) to obtain mapped area, RAM/register mapping, and static timing closure.
+2. **Hardware Qualification:** Validate board-level rise times, synchronizer metastability budgets, setup/hold margins, and real peripheral interoperability (I²C pull-ups/stretching, DShot ESCs, continuous UART streams).
+3. **Future Extensions:** Optional AMBA AXI4-Lite host adapter and V3.1 protocol expansion after physical evaluation.
 
 <a id="resume-prompt"></a>
 
 ### Copyable prompt for the next agent
 
-> Continue APEX V3.0 from the revision 2 Icarus checkpoint at e8d1305. Check the working tree and AGENTS.md first. Preserve the shared SPI host, one pin pool, one fetch/decode path, five independent PCs and local timing FSMs. Read the ISA, protocol wiring and verification record. The next planned phase is Vivado verification on the designated system. Keep the passing Icarus run as the comparison baseline. Record proposed interface changes before implementation and distinguish simulated results from physical measurements. Do not restart architecture selection based on the historical appendix.
+> Continue APEX V3.0 from the verified modular RTL and macro toolchain (`docs/version-3-architecture`). Check the working tree and `AGENTS.md` first. Run `$env:IVERILOG_BIN = 'C:\iverilog\bin'; python tools/regress.py` to confirm the full Icarus baseline (ISA check, assembler tests, 7 example builds, 13 unit benches, 4 integrated benches with 58-op coverage, `tb_directed_v3`, `tb_examples`). The next phase is physical synthesis/timing closure (Vivado / CMOS5L flow) — `66 MHz` and `0.80 mm²` remain unverified targets. Keep simulated results strictly separate from physical measurements and do not restart architecture selection based on the historical appendix.
 
 ## Historical appendix
 

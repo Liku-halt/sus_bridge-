@@ -1,6 +1,6 @@
 # APEX version 3.0 — living architecture questions and decisions
 
-**2 January 2027 · V3.0 architecture baseline · ISA revision 2 · [RTL schematic](SCHEMATIC.svg) · [Test evidence](../reports/verification.md)**
+**V3.0 modular RTL & macro toolchain · ISA revision 2 · [RTL schematic](SCHEMATIC.svg) · [Modular architecture](ARCHITECTURE_MODULAR.md) · [Programming manual](PROGRAMMING_MANUAL.md) · [Test evidence](../reports/verification.md)**
 
 This is the running record for future sessions. Append dated answers to the log, update the decision table and mark superseded choices. The [current handoff](../APEX_AGENT_HANDOFF.md) summarizes the 2 January Icarus checkpoint and keeps the 1 January exploration in a historical appendix. A recommended default remains open until accepted.
 
@@ -162,13 +162,26 @@ The owner selected the PLL path. No qualified CMOS5L clock macro or lock model h
 
 **Test programmability before RTL freeze.** A plain fixed-duty shifter cannot express every waveform. Check a generic data-dependent high-time primitive with a fixed total period for DShot, transitions at the half-bit for Manchester, and sample/wait/timeout plus open-drain release for I²C. Verify scalar instruction overhead, timer quantization and actual pin edges. For new protocols within those primitives, upload custom assembly and profiles. A new physical layer or unsupported timing may still require external hardware or an architectural change.
 
+## V3.0 Modularization, Centralized ISA & Macro Toolchain Decisions
+
+Following the initial monolithic `apex_core.v` V3.0 baseline, four structural decisions were recorded in [ARCHITECTURE_MODULAR.md](ARCHITECTURE_MODULAR.md) and implemented across RTL, tooling, and verification:
+
+| Decision Area | V3.0 Choice | Rationale & Contract |
+|---|---|---|
+| **Centralized ISA** | Single machine-readable [`apex_isa.json`](../apex_isa.json) + [`tools/gen_isa.py`](../tools/gen_isa.py) | Generates Verilog-2005 `` `define `` headers (`src/include/*.vh`) and `tools/apex_isa_defs.py` deterministically. Eliminates duplicate hardcoded encodings across RTL and Python; verified byte-for-byte via `--check`. All 58 16-bit binary forms preserved. |
+| **RTL Modularization** | Decompose `apex_core.v` into `bus/`, `scalar/`, `memory/`, `event_controller/`, and `gpio/` alongside `loader/` and `vector/` | Strict single-writer register ownership, packed flattened vectors (`[COUNT*WIDTH-1:0]`) for Verilog-2005 compatibility, zero added pipeline latency (1 fetch + 1 execute cycle), and 13 standalone unit testbenches under `test/unit/`. |
+| **Dynamic GPIO Port Drivers** | Modular `apex_gpio_alloc`, `apex_gpio_port_driver`, and registered `apex_gpio_router` | `G0..G7` (`uio_oe[7:0]`) switch dynamically per clock from `apex_decoder` (`LOW`/`HIGH`/`FLOAT`/`DRAIN`/`ODBIT`/`CSLOW`/`CSHIGH`) and `apex_wave` FSMs (`UART`, `SPI0..3`, `PWM8/16`, `MANCHESTER`, `PAIR`, `SYNC`), plus `MONITOR`/`IRQ`. `G8..G14` remain fixed outputs retaining `idle_value` on clean `HALT`; `G15..G19` remain fixed inputs. Illegal direction assignments are rejected at assembly (`.port`), host config (`BAD_RANGE`), and decode (`0xFD`). |
+| **Macro Assembler & Libraries** | Extend [`tools/apex_asm.py`](../tools/apex_asm.py) with `.macro`/`.endm`, `.include`, `.equ`, `.port`, `@@local`, AST expressions, `--list`, and static return-link checking | Compiles high-level protocol macro libraries (`programs/lib/*.inc`) and 7 example programs (`programs/examples/*.asm`) strictly down to the 58 hardware encodings within the 128-word IMEM limit, rejecting reachable nested `CALL`s and invalid `.port` directions. |
+
 ## Current status and next checks
 
-1. [SPI framing and live program upload](SPI.md), [ISA, assembler and routing](ISA.md), local timing engines, events, monitor and the pin allocator are implemented. The four Icarus benches and [parallel run](../reports/parallel.svg) provide simulation evidence. The V3.1 table is a set of rate targets. See [tested variants](PROTOCOLS.md) for actual checks.
-2. Next, repeat the same tests in Vivado with the chosen FPGA constraints. Measure clock and I/O margins, memory mapping and resource use. The two banks, slots and shared scratch alone account for 592 bytes before profiles, metadata, timers and context state. The 0.80 mm² budget and 66 MHz target remain unverified.
-3. Qualify protocol rates, gaps, fault recovery and electrical behavior against real peripherals. Defer an AMBA adapter until the standalone bridge has been evaluated. The current RTL exposes SPI only.
+1. [SPI framing and live program upload](SPI.md), [ISA, assembler and routing](ISA.md), [modular RTL](ARCHITECTURE_MODULAR.md), [macro programming manual](PROGRAMMING_MANUAL.md), and the 11-library / 7-example protocol suite are implemented and verified in Icarus Verilog `0.9.7` via `tools/regress.py` (without Yosys or Vivado).
+2. Next, synthesize and run static timing analysis in Vivado / OpenLane / LibreLane for the target FPGA or IHP CMOS5L flow. Measure clock and I/O margins, memory mapping, and cell area. The `66 MHz` clock target and `0.80 mm²` area budget remain **unverified** physical targets.
+3. Qualify protocol rates, gaps, fault recovery, and electrical behavior against real peripherals. Defer an AMBA adapter until the standalone SPI bridge has been evaluated physically.
 
 ### Answer log
+
+* V3.0 Modular Closure — Centralized all 58 ISA definitions in `apex_isa.json`, decomposed `apex_core.v` into 10 single-writer submodules with packed Verilog-2005 ports, added dynamic decoder/FSM GPIO port drivers, extended `apex_asm.py` with macros/ports/listings, added 11 protocol libraries, 7 example programs, 13 unit testbenches, `tb_directed_v3`, and `tb_examples`, and verified the full suite in Icarus Verilog `0.9.7`. Yosys and Vivado remain unrun.
 
 * 2 January 2027 — Implemented revision 2 of the shared ISA and checked all 58 operation forms at issue in Icarus. Four lanes and a scalar run concurrently with independent PCs and local timing machines. A slot reuse regression protects SYNC isolation. Vivado and physical checks remain separate.
 
